@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Jersey+25&display=swap" media="print" onload="this.media='all'">
+  <?!= include_('Styles') ?>
+  <script>window.ATL_PARAMS = <?!= params ?>;</script>
+</head>
+<body>
+  <div id="app"><p class="boot">Climbing the ladder…</p></div>
+  <div id="modal-root"></div>
+  <div id="toasts" role="status" aria-live="polite"></div>
+  <?!= include_('App') ?>
+</body>
+</html>

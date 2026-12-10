@@ -1,0 +1,143 @@
+// What a student sees: their legend, the quest board, and the character workshop.
+import { h, modal, closeModal, toast, busy, ago } from '../ui.js';
+import { QUESTS, PARTS } from '../shared/content.js';
+import { turning, xpBar, satchel, questOf } from './parts.js';
+import { characterSprite } from '../game/models.js';
+import { ladder } from './board.js';
+
+const STATUS = { pending: 'Your teacher is checking it', approved: 'Done!', returned: 'Sent back' };
+
+export function joinPage(app) {
+  let team = '';
+  const name = h('input', { type: 'text', maxLength: 18, placeholder: 'First name', autocomplete: 'off' });
+  const teams = h('div', { class: 'chips' }, app.cfg.teams.map((t) => h('button', { class: 'chip', onclick: (e) => {
+    team = t; teams.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === e.target));
+  } }, t)));
+  return h('div', { class: 'card join' },
+    h('h1', {}, 'Welcome, traveler!'),
+    h('p', {}, 'Every legend starts at the gates.'),
+    h('label', {}, 'What name do you go by?', name),
+    h('label', {}, 'Which team are you on?'), teams,
+    h('button', { class: 'btn big', onclick: (e) => busy(e.target, async () => {
+      app.me = await app.call('join', { name: name.value, team });
+      await app.reload();
+    }) }, 'Begin my journey'));
+}
+
+export function homePage(app) {
+  const me = app.me, cfg = app.cfg;
+  const rank = cfg.ranks[me.rung];
+  const open = me.claims.filter((c) => c.status !== 'approved');
+  const done = me.claims.filter((c) => c.status === 'approved').slice(0, 6);
+  return h('div', { class: 'cols' },
+    h('div', { class: 'card hero' },
+      turning(() => app.me.look),
+      h('h1', {}, me.name),
+      h('p', { class: 'rank-name' }, rank.name),
+      h('p', { class: 'muted' }, rank.say),
+      xpBar(me, cfg),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn', onclick: () => app.go('look') }, 'Change my look'),
+        h('button', { class: 'btn gold', onclick: () => app.go('quests') }, 'Pick a quest')),
+      me.ok ? null : h('p', { class: 'note' }, 'You will appear on the class ladder once your teacher lets you in.')),
+    h('div', { class: 'stack' },
+      open.length ? h('div', { class: 'card' }, h('h2', {}, 'On the way'), open.map((c) => claimRow(app, c))) : null,
+      h('div', { class: 'card' }, h('h2', {}, 'My satchel'), satchel(me.items)),
+      h('div', { class: 'card' }, h('h2', {}, 'My adventures'),
+        done.length ? done.map((c) => claimRow(app, c)) : h('p', { class: 'muted' }, 'None yet. Finish your classwork, then pick a quest.'))));
+}
+
+function claimRow(app, c) {
+  const q = questOf(c.quest);
+  return h('div', { class: 'claim ' + c.status },
+    h('span', { class: 'claim-icon' }, q ? q.icon : '⭐'),
+    h('div', { class: 'claim-text' },
+      h('strong', {}, q ? q.name : c.note || 'Bonus XP'),
+      h('span', { class: 'muted' }, c.status === 'approved' ? ago(c.at) : STATUS[c.status]),
+      c.reply ? h('span', { class: 'reply' }, '“' + c.reply + '”') : null),
+    c.status === 'approved' ? h('span', { class: 'xp-chip' }, (c.xp > 0 ? '+' : '') + c.xp + ' XP') :
+      h('button', { class: 'btn small', onclick: (e) => busy(e.target, async () => { app.me = await app.call('cancel', { id: c.id }); app.render(); }) }, c.status === 'returned' ? 'Clear' : 'Undo'));
+}
+
+export function questsPage(app) {
+  const waiting = new Set(app.me.claims.filter((c) => c.status === 'pending').map((c) => c.quest));
+  const tier = (xp, title) => h('div', { class: 'tier t' + xp },
+    h('h2', {}, h('span', { class: 'xp-chip' }, xp + ' XP'), ' ', title),
+    QUESTS.filter((q) => q.xp === xp).map((q) => h('button', { class: 'quest' + (waiting.has(q.id) ? ' waiting' : ''), onclick: () => questModal(app, q, waiting.has(q.id)) },
+      h('span', { class: 'quest-icon' }, q.icon),
+      h('span', { class: 'quest-name' }, q.name),
+      waiting.has(q.id) ? h('span', { class: 'quest-mark' }, '⏳') : app.me.items[q.id] ? h('span', { class: 'quest-mark' }, '✓' + (app.me.items[q.id] > 1 ? '×' + app.me.items[q.id] : '')) : null)));
+  return h('div', {},
+    h('p', { class: 'lead' }, 'Finished your classwork? Pick a quest, do it, then tell your teacher.'),
+    h('div', { class: 'tiers' }, tier(5, 'Short trips'), tier(10, 'Expeditions'), tier(20, 'Great journeys')));
+}
+
+function questModal(app, q, waiting) {
+  const note = h('textarea', { rows: 2, maxLength: 300, placeholder: 'Example: I put my drawing in the turn-in bin.' });
+  const link = h('input', { type: 'url', placeholder: 'https://…  (only if you made it on a Chromebook)' });
+  const form = waiting
+    ? h('p', { class: 'note' }, 'You sent this in. Your teacher is checking it.')
+    : h('details', { class: 'finish' }, h('summary', { class: 'btn gold' }, 'I finished this!'),
+      h('label', {}, 'Where can your teacher find your work?', note),
+      h('label', {}, 'Link (optional)', link),
+      h('button', { class: 'btn big', onclick: (e) => busy(e.target, async () => {
+        app.me = await app.call('claim', { quest: q.id, note: note.value, link: link.value });
+        closeModal(); toast('Sent to your teacher!'); app.render();
+      }) }, 'Send to my teacher'));
+  modal(q.name, h('div', { class: 'quest-detail' },
+    h('div', { class: 'quest-top' }, h('span', { class: 'quest-big' }, q.icon),
+      h('div', {}, h('p', { class: 'do' }, q.do), h('p', { class: 'earn' }, 'Earn ', h('strong', {}, '+' + q.xp + ' XP'), ' and the ', h('strong', {}, q.item)))),
+    q.list ? h('ul', { class: 'checklist' }, q.list.map((s) => h('li', {}, s))) : null,
+    q.link ? h('a', { class: 'btn', href: q.link, target: '_blank', rel: 'noopener' }, q.linkName + ' ↗') : null,
+    form));
+}
+
+const SLOTS = [['skin', 'Skin'], ['hair', 'Hair'], ['hairColor', 'Hair color'], ['tunic', 'Tunic'], ['hat', 'Hat'], ['hold', 'In hand'], ['cape', 'Cape'], ['pet', 'Pet']];
+
+export function lookPage(app) {
+  const me = app.me, cfg = app.cfg;
+  const look = Object.assign({}, me.look);
+  const page = h('div', { class: 'cols' });
+  const draw = () => {
+    const changed = JSON.stringify(look) !== JSON.stringify(app.me.look);
+    page.querySelector('.save').disabled = !changed;
+    page.querySelectorAll('.part').forEach((b) => b.classList.toggle('on', look[b.dataset.slot] === b.dataset.id));
+  };
+  const group = ([slot, label]) => h('div', { class: 'group' }, h('h3', {}, label),
+    h('div', { class: 'parts' }, PARTS[slot].map((p) => {
+      const locked = (p.rank || 0) > me.rung;
+      const b = h('button', { class: 'part' + (p.color ? ' swatch' : '') + (locked ? ' locked' : ''), 'data-slot': slot, 'data-id': p.id, disabled: locked,
+        title: locked ? 'Reach ' + cfg.ranks[p.rank].name : p.name, onclick: () => { look[slot] = p.id; draw(); } });
+      if (p.color) b.append(h('span', { class: 'dot', style: { background: p.color } }));
+      else if (['hat', 'hold', 'cape', 'pet'].includes(slot) && p.id !== 'none') {
+        const pic = characterSprite(Object.assign({}, look, { hat: 'none', hold: 'none', cape: 'none', pet: 'none', [slot]: p.id }), { scale: 2.6, yaw: -24 }).canvas;
+        b.append(pic);
+      }
+      b.append(h('span', { class: 'part-name' }, p.color ? '' : p.name));
+      if (locked) b.append(h('span', { class: 'lock' }, '🔒 ' + cfg.ranks[p.rank].name));
+      return b;
+    })));
+  page.append(
+    h('div', { class: 'card hero sticky' }, turning(() => look), h('h1', {}, me.name), h('p', { class: 'rank-name' }, cfg.ranks[me.rung].name),
+      h('button', { class: 'btn gold big save', onclick: (e) => busy(e.target, async () => { app.me = await app.call('saveLook', { look }); toast('Saved!'); draw(); }) }, 'Save my look'),
+      h('p', { class: 'muted' }, 'Climb the ladder to unlock more.')),
+    h('div', { class: 'card' }, SLOTS.map(group)));
+  draw();
+  return page;
+}
+
+export function ladderPage(app) {
+  const teams = app.cfg.teams.filter((t) => app.board.people.some((p) => p.team === t));
+  let team = (app.me && teams.includes(app.me.team) && app.me.team) || teams[0] || app.cfg.teams[0];
+  const host = h('div', { class: 'ladder-box' });
+  const side = h('div', { class: 'peek' });
+  const pick = (p) => {
+    side.replaceChildren(h('div', { class: 'card' }, h('h2', {}, p.name), h('p', { class: 'rank-name' }, app.cfg.ranks[p.rung].name), xpBar(p, app.cfg), satchel(p.items, true)));
+  };
+  const only = () => app.board.people.filter((p) => p.team === team);
+  const view = ladder(host, only(), app.cfg, { me: app.me && app.me.id, onPick: pick });
+  const tabs = h('div', { class: 'chips' }, teams.map((t) => h('button', { class: 'chip' + (t === team ? ' on' : ''), onclick: (e) => {
+    team = t; tabs.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === e.target)); view.update(only());
+  } }, t)));
+  return h('div', {}, h('div', { class: 'row between' }, tabs, h('span', { class: 'muted' }, 'Tap someone to see their treasures.')), host, side);
+}

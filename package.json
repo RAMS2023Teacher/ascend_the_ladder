@@ -1,0 +1,15 @@
+{
+  "name": "ascend-the-ladder",
+  "private": true,
+  "type": "module",
+  "description": "Ascend the Ladder of Ancient Legends: a classroom quest ladder that runs on Google Apps Script.",
+  "scripts": {
+    "start": "node tools/dev-server.mjs",
+    "build": "node tools/build.mjs",
+    "preview": "node tools/build.mjs && node tools/gas-preview.mjs",
+    "test": "node tools/build.mjs && node --test tests/*.test.mjs"
+  },
+  "devDependencies": {
+    "esbuild": "^0.25.0"
+  }
+}

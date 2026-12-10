@@ -1,0 +1,139 @@
+// Built from src/shared/content.js by tools/build.mjs. Change that file, not this one.
+// What the game is made of: ranks, quests, teams and character parts.
+// This one file is used by the browser AND by Apps Script (the build copies it to Content.gs
+// with the word "export" removed), so keep it to plain constants and small functions.
+
+// The ladder, bottom to top, from the classroom poster. `min` is the XP needed to stand on that rung.
+// The poster's top four ranges were readable (100, 140, 180, 250+); the lower four are a best guess.
+// Teachers can change every number in the app (Teacher > Setup), which is stored in the Sheet.
+const RANKS = [
+  { id: 'gates', name: 'At the Gates', min: 0, say: 'Finish one quest to step onto the ladder.' },
+  { id: 'villager', name: 'Villager', min: 1, say: 'You have begun.' },
+  { id: 'apprentice', name: 'Apprentice', min: 20, say: 'Learning a trade.' },
+  { id: 'merchant', name: 'Merchant', min: 40, say: 'Trading ideas far and wide.' },
+  { id: 'explorer', name: 'Explorer', min: 70, say: 'Mapping the unknown.' },
+  { id: 'scholar', name: 'Scholar', min: 100, say: 'Keeper of knowledge.' },
+  { id: 'advisor', name: 'Royal Advisor', min: 140, say: 'Trusted by kings and queens.' },
+  { id: 'historian', name: 'Master Historian', min: 180, say: 'You write the story.' },
+  { id: 'legend', name: 'Legend of the Ancient World', min: 250, say: 'Your name will be remembered.' },
+];
+
+const TEAMS = ['Team 1', 'Team 2', 'Team 3'];
+
+// Every option from "Options to Ascend the Ladder". `do` is one short sentence (students get
+// overwhelmed by text); `list` holds the checklist from the doc; `link` is the doc's own link.
+// Finishing a quest earns its XP and puts its `item` in the student's satchel.
+const QUESTS = [
+  // 5 XP
+  { id: 'drawing', xp: 5, name: 'Colorful Drawing', do: 'Create a detailed, colorful drawing about what we are studying.', item: 'Painter’s Palette', icon: '🎨' },
+  { id: 'scholastic', xp: 5, name: 'Junior Scholastic', do: 'Take a Junior Scholastic magazine and read a historical article.', item: 'Town Crier’s News', icon: '📰' },
+  { id: 'postcard', xp: 5, name: 'Ancient Postcard', do: 'Create a postcard from an ancient city or city-state you are learning about.', item: 'Sealed Letter', icon: '✉️' },
+  { id: 'flag', xp: 5, name: 'Flag Designer', do: 'Design a new flag or symbol for a civilization and explain its meaning in a paragraph.', item: 'Battle Standard', icon: '🚩' },
+  { id: 'memorymap', xp: 5, name: 'Memory Map', do: 'Draw a map of the area we are studying. Label as much as you can from memory.', item: 'Cartographer’s Map', icon: '🗺️' },
+  { id: 'venn', xp: 5, name: 'Venn Diagram', do: 'Create a Venn diagram comparing two civilizations you have learned about.', item: 'Scales of Comparison', icon: '⚖️' },
+  { id: 'poem', xp: 5, name: 'Figurative Poem', do: 'Write a poem of at least 10 lines about your favorite social studies topic.', list: ['Use a simile', 'Use a metaphor', 'Use personification'], item: 'Poet’s Quill', icon: '🪶' },
+  { id: 'vocab', xp: 5, name: 'Words in My Words', do: 'Choose 5 vocabulary words from the unit and write each definition in your own words.', item: 'Word Tablet', icon: '📖' },
+  { id: 'haiku', xp: 5, name: 'History Haiku', do: 'Write a haiku about your favorite topic in social studies.', item: 'Lotus Blossom', icon: '🌸' },
+  // 10 XP
+  { id: 'news', xp: 10, name: 'Latest Discoveries', do: 'Research the latest social science news in the area we are studying.', list: ['Are there any recent discoveries?', 'Have social scientists learned anything that changed what we thought before?'], item: 'Messenger’s Papyrus', icon: '📜' },
+  { id: 'tech', xp: 10, name: 'Tools of the Past-Finders', do: 'Research the latest technology for learning about the past.', list: ['What tools are being used?', 'Is AI playing a role?'], item: 'Looking Glass', icon: '🔭' },
+  { id: 'comic', xp: 10, name: 'Comic Strip', do: 'Draw a comic strip about an event you learned about in class.', item: 'Painted Frieze', icon: '🖼️' },
+  { id: 'aroundworld', xp: 10, name: 'Around the World', do: 'Choose a country we have studied and discover five things about it.', list: ['Capital city', 'Population', 'Official language(s)', 'One famous landmark', 'One interesting fact'], item: 'Bronze Compass', icon: '🧭' },
+  { id: 'origins', xp: 10, name: 'Artifact Origins', do: 'Pick an artifact you learned about and research where it came from.', list: ['Who were the first people to use it?', 'When?'], item: 'Clay Amphora', icon: '🏺' },
+  { id: 'dayinlife', xp: 10, name: 'A Day in the Life', do: 'Write a "day in the life" journal entry as a famous historical figure from class.', item: 'Leather Journal', icon: '📔' },
+  { id: 'vacation', xp: 10, name: 'Vacation Planner', do: 'Plan a five-day trip to a country we have studied.', list: ['Map', 'Transportation', 'Three places to visit', 'Traditional food', 'Budget', 'Why someone should visit'], item: 'Caravan Camel', icon: '🐫' },
+  { id: 'perform', xp: 10, name: 'Poem Performance', do: 'Write a poem of at least 16 lines and perform it for the class.', list: ['Use a simile', 'Use a metaphor', 'Use personification', 'Read or perform it to the class'], item: 'Theater Mask', icon: '🎭' },
+  { id: 'border', xp: 10, name: 'Border Builder', do: 'Draw an imaginary country and explain why people settled there.', list: ['Mountains', 'Rivers', 'Capital', 'Neighboring countries', 'Compass rose', 'Scale'], item: 'Mountain Stone', icon: '⛰️' },
+  // 20 XP
+  { id: 'novel', xp: 20, name: 'Read a Novel', do: 'Read a novel related to what we are studying.', link: 'https://docs.google.com/document/d/1BMt75ZbXBt76bKP-6U_ozMGV_gbRIEHGtl_FBiqLpBg/edit?usp=sharing', linkName: 'Book ideas', item: 'Library Scrolls', icon: '📚' },
+  { id: 'marcopolo', xp: 20, name: 'Marco Polo’s Eyes', do: 'Explore the world through Marco Polo’s eyes.', link: 'https://docs.google.com/document/d/16rg-mWjxDpyjct5vNpL-RLae0aFAXrmBXG-h8w73bw8/edit?usp=sharing', linkName: 'Open the activity', item: 'Silk Road Silk', icon: '🧵' },
+  { id: 'khaldun', xp: 20, name: 'The First Social Scientist', do: 'Create a slides presentation on the "first social scientist."', link: 'https://www.oerproject.com/OER-Materials/OER-Media/PDFs/BHP/Unit5/Ibn-Khaldun?&lsid=452754d2-4777-4d1c-becb-7eac394b3f19', linkName: 'Read about him', item: 'Scholar’s Lamp', icon: '🪔' },
+  { id: 'mysteries', xp: 20, name: 'Unanswered Questions', do: 'Research and try to solve one unanswered question of the Ancient World.', link: 'https://docs.google.com/document/d/1VZP272YUy4EapmIMX3JGEfIulUeCBhnRmHtdmEpORqM/edit?usp=sharing', linkName: 'See the mysteries', item: 'Mystery Key', icon: '🗝️' },
+  { id: 'analysis', xp: 20, name: 'Artifact Analysis', do: 'Be an artifact investigator and complete the artifact analysis.', link: 'https://docs.google.com/document/d/1K_JIqAqdDryB7LCBIKvcndE2XEOICWEw08l4or0kJMk/edit?usp=sharing', linkName: 'Open the activity', item: 'Archaeologist’s Lens', icon: '🔍' },
+  { id: 'survival', xp: 20, name: 'Survival Challenge', do: 'Help your group of early humans survive in a new land.', link: 'https://docs.google.com/document/d/1LVgyXNGnwWAX36cBn1W3k27_xC02MWEdwVbm_H5Lk9k/edit?usp=sharing', linkName: 'Open the challenge', item: 'First Fire', icon: '🔥' },
+  { id: 'autopsy', xp: 20, name: 'Empire Autopsy', do: 'Conduct an empire autopsy: why did it fall?', link: 'https://www.oerproject.com/Big-History-Project/Unit-5', linkName: 'Open the unit', item: 'Fallen Column', icon: '🏛️' },
+  { id: 'mrnicky', xp: 20, name: 'Mr. Nicky Wannabe', do: 'Rewrite a popular song so the lyrics are all about the civilization we are studying.', list: ['Pick a popular song', 'Change the lyrics to be about this civilization', 'Performing is not required, but definitely encouraged'], item: 'Golden Lyre', icon: '🎵' },
+  { id: 'horses', xp: 20, name: 'Horses in History', do: 'Create a slides presentation on how horses played a role in human history.', link: 'https://www.oerproject.com/OER-Materials/OER-Media/HTML-Articles/BHP/Unit5/Horses-and-Humans?&lsid=6931392f-730f-4849-8685-fd0c692143c9', linkName: 'Read the article', item: 'War Horse', icon: '🐎' },
+];
+
+// Character parts. `rank` is the rung (index into RANKS) a student must reach to wear it.
+// Rewards come only from the ladder, never from grades.
+const PARTS = {
+  skin: [
+    { id: 's1', name: 'Tone 1', color: '#f6d7b8' }, { id: 's2', name: 'Tone 2', color: '#e8b98a' },
+    { id: 's3', name: 'Tone 3', color: '#cf9765' }, { id: 's4', name: 'Tone 4', color: '#a8703f' },
+    { id: 's5', name: 'Tone 5', color: '#7c4d2a' }, { id: 's6', name: 'Tone 6', color: '#54331d' },
+  ],
+  hair: [
+    { id: 'short', name: 'Short' }, { id: 'bob', name: 'Bob' }, { id: 'long', name: 'Long' },
+    { id: 'curly', name: 'Curly' }, { id: 'bun', name: 'Bun' }, { id: 'tail', name: 'Ponytail' }, { id: 'none', name: 'None' },
+  ],
+  hairColor: [
+    { id: 'h1', name: 'Black', color: '#2a2019' }, { id: 'h2', name: 'Brown', color: '#5b3a22' },
+    { id: 'h3', name: 'Chestnut', color: '#8a4f2a' }, { id: 'h4', name: 'Blonde', color: '#d9b25c' },
+    { id: 'h5', name: 'Red', color: '#b5502a' }, { id: 'h6', name: 'Silver', color: '#b9b6ae' },
+  ],
+  tunic: [
+    { id: 't1', name: 'Linen', color: '#efe6d0' }, { id: 't2', name: 'Nile blue', color: '#2f7fb8' },
+    { id: 't3', name: 'Papyrus green', color: '#4f9a54' }, { id: 't4', name: 'Terracotta', color: '#c8643c' },
+    { id: 't5', name: 'Saffron', color: '#e0a526' }, { id: 't6', name: 'Teal', color: '#26908a' },
+    { id: 't7', name: 'Rose', color: '#c9567c' }, { id: 't8', name: 'Charcoal', color: '#4a4750' },
+    { id: 't9', name: 'Royal purple', color: '#6b3fa0', rank: 6 }, { id: 't10', name: 'Gold cloth', color: '#d4a017', rank: 8 },
+  ],
+  hat: [
+    { id: 'none', name: 'No hat' },
+    { id: 'band', name: 'Headband' },
+    { id: 'straw', name: 'Straw hat', rank: 1 },
+    { id: 'bandana', name: 'Workshop bandana', rank: 2 },
+    { id: 'turban', name: 'Merchant turban', rank: 3 },
+    { id: 'pith', name: 'Explorer helmet', rank: 4 },
+    { id: 'laurel', name: 'Laurel wreath', rank: 5 },
+    { id: 'nemes', name: 'Royal headdress', rank: 6 },
+    { id: 'helm', name: 'Plumed helmet', rank: 7 },
+    { id: 'crown', name: 'Legend’s crown', rank: 8 },
+  ],
+  hold: [
+    { id: 'none', name: 'Empty hands' },
+    { id: 'torch', name: 'Torch', rank: 1 },
+    { id: 'hammer', name: 'Hammer', rank: 2 },
+    { id: 'pouch', name: 'Coin pouch', rank: 3 },
+    { id: 'map', name: 'Treasure map', rank: 4 },
+    { id: 'scroll', name: 'Scroll', rank: 5 },
+    { id: 'staff', name: 'Advisor’s staff', rank: 6 },
+    { id: 'book', name: 'Book of history', rank: 7 },
+    { id: 'scepter', name: 'Golden scepter', rank: 8 },
+  ],
+  cape: [
+    { id: 'none', name: 'No cape' },
+    { id: 'cloak', name: 'Travel cloak', rank: 3 },
+    { id: 'royal', name: 'Royal cape', rank: 6 },
+    { id: 'legend', name: 'Legend’s cape', rank: 8 },
+  ],
+  pet: [
+    { id: 'none', name: 'No pet' },
+    { id: 'cat', name: 'Temple cat', rank: 2 },
+    { id: 'falcon', name: 'Falcon', rank: 4 },
+    { id: 'croc', name: 'Baby crocodile', rank: 7 },
+  ],
+};
+
+const DEFAULT_LOOK = { skin: 's3', hair: 'short', hairColor: 'h2', tunic: 't1', hat: 'none', hold: 'none', cape: 'none', pet: 'none' };
+
+/** Which rung (index into ranks) this much XP reaches. */
+function rankIndex(xp, ranks) {
+  const list = ranks || RANKS;
+  let at = 0;
+  for (let i = 0; i < list.length; i++) if (xp >= list[i].min) at = i;
+  return at;
+}
+
+/** A look with every part known and allowed at this rung; anything else falls back to the default. */
+function cleanLook(look, rung) {
+  const out = {};
+  for (const slot of Object.keys(PARTS)) {
+    const want = look && typeof look[slot] === 'string' ? look[slot] : '';
+    const part = PARTS[slot].find((p) => p.id === want);
+    out[slot] = part && (part.rank || 0) <= rung ? part.id : DEFAULT_LOOK[slot];
+  }
+  return out;
+}

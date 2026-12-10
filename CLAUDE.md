@@ -1,0 +1,30 @@
+# CLAUDE.md
+
+Ascend the Ladder is a classroom game for 6th grade social studies: students finish optional
+quests, a teacher approves them, and block characters climb a ladder on a wall display.
+See `README.md` for what exists, how to run it, and how it is deployed.
+
+## Requirements from the teacher
+
+- It must run on Google Apps Script with school Google sign-in and data in a Google Sheet. No outside hosting, databases or services, and no libraries loaded from a CDN at run time (fonts aside).
+- Students get overwhelmed by on-screen text: one short sentence per quest (a test caps it at 20 words), details in a checklist.
+- The display is public in the classroom. First names only, never emails, and nothing derived from grades.
+- Look: blocky, Minecraft-like, in the palette of the paper poster (sand, wood, teal sky, gold).
+
+## Commands
+
+`npm start` demo at :8080 (localStorage, made-up students; `?as=kofi` or the menu picks who is signed in).
+`npm test` builds, then runs `tests/*.test.mjs`. `npm run preview` serves the packed app with the real server on a pretend Sheet at :8081 (`?as=ari@school.test`).
+`dist/` is committed and is what the teacher pastes into Apps Script, so run `npm run build` after changing `src/`, `css/` or `gas/`.
+
+## Architecture
+
+- `src/shared/content.js` (ranks, quests, character parts) and `src/shared/logic.js` (every rule, behind one `handle_(store, who, method, args, now)`) are used by both the browser demo and Apps Script. The build copies them to `Content.gs` / `Logic.gs` with `import`/`export` stripped, so they must stay plain JavaScript with no browser or Google APIs. Add a rule once, there.
+- `gas/Code.gs` is only Google: `api()` (the one function the page may call), sign-in, the Sheet store, the board cache, Classroom import. Helpers end in `_` so the page cannot call them. `db_()` creates a Sheet only when no id was ever saved; a Sheet that will not open is `BUSY:`, never "start a new one".
+- `src/data/local.js` is the demo store; the build sets `DEMO` false and fails if the demo store is in the bundle. `src/data/remote.js` retries `BUSY:` answers.
+- Cells are text. `enc_` guards formula-like text. New columns go at the end of a table in `TABLES`.
+- `src/game/voxel.js` is the block renderer (painter-sorted cubes, top/front/one side). `models.js` builds characters and props; `scene.js` builds the ladder: one block per rank, rank k's plank on block k's front wall, rank k's students standing in front of it.
+- `src/views/board.js` draws the land once to a canvas and places planks, characters and name tags over it as page elements, so names stay sharp. Names must always be visible; crowded rungs stagger into two rows and two tag lines.
+- App code is shipped to Apps Script as base64 inside `App.html` with a length check, because Apps Script rewrites inline scripts and a paste can arrive cut short.
+
+The server has only run against `tests/fake-gas.mjs`, a model of Google's services, not the real thing.
