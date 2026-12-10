@@ -178,7 +178,6 @@ function buildCastillo() {
       v.set(x, y, zf, tint(LIME, (edge ? 0.62 : (x - x0) % 4 === 1 ? 0.62 : 0.72) * n)); // each step's wall has sunk panels
       v.set(x, y + 1, zf, tint(LIME, 1.12 * n)); v.set(x, y + 1, zf - 1, tint(LIME, 1.16 * n));
     }
-    for (let z = zf - 2; z > zf - w; z--) for (const x of [x0, x0 + 1, x0 + w - 2, x0 + w - 1]) v.set(x, y + 1, z, tint(LIME, 0.97));
   }
   // the stairway, with a low wall on each side
   const sx = BASE / 2 - 5;

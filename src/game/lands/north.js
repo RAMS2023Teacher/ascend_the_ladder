@@ -280,13 +280,13 @@ export default {
   ],
   fires: { 2: [[[2, 3.5, 1.5]], []], 8: [[[4.5, 3, 3.5]], [[4.5, 3, 3.5]]] },
   tree: buildFir,
+  boat: () => buildLongship(1), // the longship sails the river in place of the plain boat
   far(g) {
     const W = g.W;
     // left: Stonehenge on its hill, a rune stone by the path, firs behind
     g.put(buildHenge(), Math.round(W * 0.03), -116, 2);
     g.put(buildBigRuneStone(), 2, g.behind + 6);
-    // right: the longship on the grass, the longhouse and a hut up the hill
-    g.put(buildLongship(1), W - 33, -80, 2);
+    // right: the longhouse and a hut up the hill
     g.put(buildLonghouse(), W - 54, -150, 2);
     g.put(buildHut(BLUE), W - 50, -122, 2);
     // fir woods along the horizon and at the edges

@@ -21,19 +21,19 @@ export default {
   tree: buildPalm,                           // (lean: 1 or -1) => the three trees near the front that sway; null for none
   // The ladder itself. scene.js builds a plain stepped monument: block k (k = 0 at the bottom) is the wall
   // for rank k. Its front wall is the plane z = m.zf(k) - 1, from x = m.x0(k) to m.x1(k) - 1 and from
-  // y = m.yb(k) up to m.yt(k) (the top row, which is also the terrace). Three optional fields turn it
+  // y = m.yb(k) up to m.yt(k) (the top row, which is also the terrace). Optional fields turn it
   // into this land's own landmark; Egypt uses none of them:
   //   paint(colour, { x, row, k, W, cx, levels, stone, cap }) => colour for one wall block (row 0 is the foot of
   //     wall k, row 6 its top edge, row 5 the painted band), or nothing to keep it;
   //   ladder: false to leave out the wooden ladder (then build() should make stairs up the middle, x = cx - 5 .. cx + 4);
   //   build(m) to add or replace blocks with m.v.set / m.v.box, where m = { v, levels, W, cx, WALL, DEPTH,
   //     SHOULDER, x0, x1, zf, yb, yt, stone(k), cap(k), band(k), tint, mix, noise }.
+  //   boat: () => model, a boat of this land's own to sail the river in place of the plain one.
   /** What stands on the ground far behind. g: { W, FAR, behind, put(model, x, z, times) }; x runs 0..W, z from `behind` (just behind the ladder) to -FAR (the horizon). */
   far(g) {
     g.put(buildPyramid(22, '#d8b874'), 0, -80);
-    g.put(buildPyramid(17, '#dcbd78'), g.W - 34, -100);
     g.put(buildPyramid(11, '#dcbd78'), Math.round(g.W * 0.2), -135);
-    g.put(buildSphinx(), g.W - 38, g.behind - 4, 2);
+    g.put(buildSphinx(), g.W - 31, -135, 3); // out in the open on the right, where the ladder does not hide it
     g.put(buildPalm(1), g.W - 4, g.behind - 14); g.put(buildPalm(-1), g.W - 46, g.behind + 2);
   },
 };

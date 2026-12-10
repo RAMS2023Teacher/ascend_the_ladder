@@ -307,10 +307,10 @@ export default {
   build: buildPalace,
   far(g) {
     // the tomb stands to the right, where its dome rises between the ladder and the edge; the tower to the left
-    const tx = Math.round(g.W * 0.735) - 25;
-    g.put(buildGarden(58, 34), tx - 4, -98);
-    g.put(buildTaj(), tx, -124, 2);
-    g.put(buildFort(34), g.W - 44, -168, 2);
+    const tx = g.W - 56;
+    g.put(buildGarden(58, 34), tx - 4, -116);
+    g.put(buildTaj(), tx, -142, 2);
+    g.put(buildFort(34), Math.round(g.W * 0.3), -168, 2);
     g.put(buildMinar(), Math.round(g.W * 0.235) - 4, -140);
     g.put(buildStupa(), Math.round(g.W * 0.1) - 24, -133, 2);
     g.put(buildElephant(), g.W - 24, g.behind - 6, 2);

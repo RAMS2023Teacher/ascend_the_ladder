@@ -190,7 +190,7 @@ export function drawLadder(host, people, cfg, opts = {}) {
 
   // life: a boat on the river, birds, firelight, and light behind the crown
   if (!opts.plain) {
-    const boat = render(buildBoat(), { scale: u * 0.7, yaw: -18, pitch: 24, grain: 0.05 }).canvas;
+    const boat = render((land0.boat || buildBoat)(), { scale: u * 0.7, yaw: -18, pitch: 24, grain: 0.05 }).canvas;
     boat.className = 'boat';
     // the river runs along the foot of the ladder, so on the turned picture it slopes; what floats on it slopes with it
     const slant = (cls) => h('div', { class: 'slant ' + cls, style: { transform: 'skewY(' + Math.atan(scene.slope) + 'rad)', transformOrigin: scene.centerX + 'px 0' } });
