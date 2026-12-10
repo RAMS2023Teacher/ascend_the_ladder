@@ -306,16 +306,10 @@ export function buildPalm(lean = 1) {
 export function buildPyramid(n, c = '#e0c07a') {
   const v = new Vox();
   for (let i = 0; i < n; i++) {
-    // only the front and top of each step can be seen, so only those are made
+    // a square step; only its outer two rows can be seen, so only those are made
     const w = (n - i) * 2;
-    for (let x = i; x < i + w; x++) { v.set(x, i, -i, c); v.set(x, i, -i - 1, c); }
+    for (let x = 0; x < w; x++) for (let z = 0; z < w; z++) if (x < 2 || z < 2 || x >= w - 2 || z >= w - 2) v.set(i + x, i, -i - z, c);
   }
-  return v;
-}
-
-export function buildStones() {
-  const v = new Vox(), S = '#9aa0a6';
-  for (const x of [0, 9, 18]) { v.box(x, 0, 0, 2, 6, 2, S); v.box(x + 4, 0, 0, 2, 6, 2, S); v.box(x - 1, 6, 0, 8, 2, 2, '#aab0b6'); }
   return v;
 }
 

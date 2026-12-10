@@ -132,6 +132,7 @@ label { display: grid; gap: 4px; font-weight: 700; margin: 10px 0; } label.check
 .fire-night { position: absolute; margin: 0; translate: -50% -50%; border-radius: 50%; background: radial-gradient(rgba(255, 180, 80, .5), rgba(255, 150, 50, 0) 68%); z-index: 6; }
 .smoke { position: absolute; width: 1em; height: 1em; background: rgba(110, 104, 98, .55); z-index: 6; pointer-events: none; animation: puff 4.5s linear infinite; }
 @keyframes puff { from { transform: translate(-50%, -100%) scale(.5); opacity: .7; } to { transform: translate(120%, -1000%) scale(1.9); opacity: 0; } }
+.slant { position: absolute; inset: 0; pointer-events: none; } .slant.under { z-index: 1; } .slant.over { z-index: 140; }
 .river { position: absolute; left: 0; right: 0; overflow: hidden; z-index: 1; pointer-events: none; } .glint { position: absolute; left: 0; top: 0; bottom: 0; animation: run 16s linear infinite; }
 @keyframes run { to { transform: translateX(var(--run)); } }
 .fish { position: absolute; z-index: 141; opacity: 0; animation: leap 14s linear infinite; }

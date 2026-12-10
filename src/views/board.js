@@ -4,7 +4,7 @@
 import { h, calm } from '../ui.js';
 import { render } from '../game/voxel.js';
 import { noise } from '../game/voxel.js';
-import { buildScene, UNITS_TALL, PITCH_DEG } from '../game/scene.js';
+import { buildScene, UNITS_TALL, PITCH_DEG, YAW_DEG } from '../game/scene.js';
 import { characterSprite, buildCroc, buildCrown, buildCloud, buildPalm } from '../game/models.js';
 import { buildBoat, buildBird } from '../game/props.js';
 
@@ -122,7 +122,7 @@ export function drawLadder(host, people, cfg, opts = {}) {
   cfg.ranks.forEach((rank, L) => {
     const t = scene.tiers[L];
     // the plank with the rank's name, where the poster has its rungs
-    layer.append(h('div', { class: 'plank' + (L === levels ? ' top' : L === 0 ? ' gate' : ''), style: { left: scene.centerX + 'px', top: (t.faceTop + t.faceBottom) / 2 + 'px', minWidth: 22 * u + 'px', fontSize: (rank.name.length > 18 ? 1.5 : 1.9) * u + 'px' } },
+    layer.append(h('div', { class: 'plank' + (L === levels ? ' top' : L === 0 ? ' gate' : ''), style: { left: t.centerX + 'px', top: (t.faceTop + t.faceBottom) / 2 + 'px', minWidth: 22 * u + 'px', fontSize: (rank.name.length > 18 ? 1.5 : 1.9) * u + 'px' } },
       h('span', { class: 'plank-name' }, rank.name), L ? h('span', { class: 'plank-xp' }, rank.min + ' XP') : null));
     const here = byRung[L].slice().sort((a, b) => b.xp - a.xp || (a.name < b.name ? -1 : 1));
     if (!here.length) return;
@@ -151,7 +151,7 @@ export function drawLadder(host, people, cfg, opts = {}) {
         pic.style.left = -sp.feet[0] + 'px'; pic.style.top = -sp.feet[1] + 'px';
         const lift = sp.feet[1] + (twoLines && k % 2 === 1 ? font * 1.25 : 0) + 2;
         const pin = h('div', { class: 'pin' + (p.id === opts.me ? ' me' : '') + (opts.hop && opts.hop.includes(p.id) ? ' hop' : ''), 'data-id': p.id,
-          style: { left: x + 'px', top: (back ? t.backY : t.feetY) + 'px', zIndex: String(100 - L * 10 + (back ? 0 : 1)), '--d': ((k * 37 + L * 11) % 23) / 10 + 's' } },
+          style: { left: x + 'px', top: (back ? t.backY : t.feetY) + (x - t.centerX) * scene.slope + 'px', zIndex: String(100 - L * 10 + (back ? 0 : 1)), '--d': ((k * 37 + L * 11) % 23) / 10 + 's' } },
           h('div', { class: 'pin-shadow', style: { width: cs * 9 + 'px', height: cs * 3 + 'px' } }),
           pic,
           h('div', { class: 'tag', style: { bottom: lift + 'px', fontSize: font + 'px' } }, p.name));
@@ -164,19 +164,23 @@ export function drawLadder(host, people, cfg, opts = {}) {
   // the crocodile at the foot of the ladder, and the crown at the top
   const g = scene.tiers[0];
   const crocs = [false, true].map((open) => render(buildCroc(open), { scale: u * 0.55, yaw: 0, pitch: 28, grain: 0.06 }));
-  const croc = h('div', { class: 'croc', style: { left: scene.centerX + 'px', top: scene.frontY + 'px' } });
+  const croc = h('div', { class: 'croc', style: { left: scene.croc[0] + 'px', top: scene.croc[1] + 'px' } });
   crocs.forEach((r, i) => { r.canvas.className = 'croc-pic ' + (i ? 'b' : 'a'); const f = r.at(15, 0, 3); r.canvas.style.left = -f[0] + 'px'; r.canvas.style.top = -f[1] + 'px'; croc.append(r.canvas); });
   layer.append(croc);
   const cr = render(buildCrown(), { scale: u * 0.62, yaw: -20, pitch: 24, grain: 0.04 });
   const cf = cr.at(4, 0, 3);
   cr.canvas.style.left = -cf[0] + 'px'; cr.canvas.style.top = -cf[1] + 'px';
-  layer.append(h('div', { class: 'crown', style: { left: scene.centerX + 'px', top: scene.topY - 3 * u + 'px' } }, cr.canvas));
+  layer.append(h('div', { class: 'crown', style: { left: scene.top[0] + 'px', top: scene.top[1] - 3 * u + 'px' } }, cr.canvas));
 
   // life: a boat on the river, birds, firelight, and light behind the crown
   if (!opts.plain) {
     const boat = render(buildBoat(), { scale: u * 0.7, yaw: -18, pitch: 24, grain: 0.05 }).canvas;
     boat.className = 'boat';
-    layer.append(clock(h('div', { class: 'boat-way', style: { top: scene.riverY - boat.height * 0.86 + 'px' } }, boat), 95));
+    // the river runs along the foot of the ladder, so on the turned picture it slopes; what floats on it slopes with it
+    const slant = (cls) => h('div', { class: 'slant ' + cls, style: { transform: 'skewY(' + Math.atan(scene.slope) + 'rad)', transformOrigin: scene.centerX + 'px 0' } });
+    const water = slant('under'), afloat = slant('over');
+    layer.append(water, afloat);
+    afloat.append(clock(h('div', { class: 'boat-way', style: { top: scene.riverY - boat.height * 0.86 + 'px' } }, boat), 95));
     [[9, 0], [13, 4], [17, 9]].forEach(([top, delay], i) => {
       const b = render(buildBird(), { scale: u * 0.45, yaw: 0, pitch: 10, grain: 0 }).canvas;
       b.className = 'bird'; b.style.top = top + '%';
@@ -189,15 +193,15 @@ export function drawLadder(host, people, cfg, opts = {}) {
         ...[0, 1, 2].map((n) => h('div', { class: 'smoke', style: Object.assign({ animationDelay: -(n * 1.5 + i * 0.4) + 's' }, at) })));
     });
     // the river glints and runs, and now and then a fish jumps
-    const riverTall = land.height - scene.bankY, tileW = Math.round(60 * u);
+    const riverTall = land.height - scene.bankY + Math.abs(scene.slope) * land.width, tileW = Math.round(60 * u);
     const tile = blank(tileW, riverTall), tg = tile.getContext('2d');
     for (let i = 0; i < 46; i++) { tg.fillStyle = 'rgba(255,255,255,' + (0.18 + noise(i, 6, 2) * 0.3) + ')'; tg.fillRect(Math.round(noise(i, 1, 2) * (tileW - 5 * u)), Math.round((0.12 + noise(i, 2, 2) * 0.8) * riverTall), Math.round((1.5 + noise(i, 3, 2) * 3) * u), Math.max(2, Math.round(u * 0.3))); }
-    layer.append(h('div', { class: 'river', style: { top: scene.bankY + 'px', height: riverTall + 'px' } },
+    water.append(h('div', { class: 'river', style: { top: scene.bankY + 'px', height: riverTall + 'px' } },
       h('div', { class: 'glint', style: { width: land.width + tileW + 'px', backgroundImage: 'url(' + tile.toDataURL() + ')', '--run': -tileW + 'px' } })));
-    [[0.2, 0], [0.63, 5], [0.86, 9]].forEach(([left, wait]) => { const f = fishPic(u); f.className = 'fish'; f.style.left = left * land.width + 'px'; f.style.top = scene.bankY + riverTall * 0.5 + 'px'; layer.append(clock(f, 14, wait)); });
+    [[0.2, 0], [0.63, 5], [0.86, 9]].forEach(([left, wait]) => { const f = fishPic(u); f.className = 'fish'; f.style.left = left * land.width + 'px'; f.style.top = scene.bankY + (land.height - scene.bankY) * 0.6 + 'px'; afloat.append(clock(f, 14, wait)); });
     // palms that lean in the wind
     scene.palms.forEach(({ at, lean }, i) => {
-      const r = render(buildPalm(lean), { scale: u, yaw: 0, pitch: PITCH_DEG, grain: 0.03 }), foot = r.at(1, 0, 1);
+      const r = render(buildPalm(lean), { scale: u, yaw: YAW_DEG, pitch: PITCH_DEG, grain: 0.03 }), foot = r.at(1, 0, 1);
       r.canvas.className = 'palm';
       Object.assign(r.canvas.style, { left: at[0] - foot[0] + 'px', top: at[1] - foot[1] + 'px', transformOrigin: foot[0] + 'px ' + foot[1] + 'px', animationDelay: -i * 1.7 + 's' });
       layer.append(r.canvas);
@@ -205,10 +209,10 @@ export function drawLadder(host, people, cfg, opts = {}) {
     // a falcon circling the top
     const falcon = render(buildBird(), { scale: u * 0.6, yaw: 0, pitch: 10, grain: 0 }).canvas;
     falcon.className = 'falcon';
-    layer.append(h('div', { class: 'circle-x', style: { left: scene.centerX + 'px', top: scene.topY - 9 * u + 'px' } }, h('div', { class: 'circle-y' }, falcon)));
+    layer.append(h('div', { class: 'circle-x', style: { left: scene.top[0] + 'px', top: scene.top[1] - 9 * u + 'px' } }, h('div', { class: 'circle-y' }, falcon)));
     // sparkles on the crown
-    [[-5, -1], [4.5, -3], [-2.5, -7], [3, -8], [0, -4.5], [6, -6.5]].forEach(([dx, dy], i) => layer.append(h('div', { class: 'twinkle', style: { left: scene.centerX + dx * u + 'px', top: scene.topY - 3 * u + dy * u + 'px', animationDelay: -i * 0.45 + 's' } })));
-    layer.append(h('div', { class: 'rays', style: { left: scene.centerX + 'px', top: scene.topY - 6 * u + 'px', width: 34 * u + 'px', height: 34 * u + 'px' } }));
+    [[-5, -1], [4.5, -3], [-2.5, -7], [3, -8], [0, -4.5], [6, -6.5]].forEach(([dx, dy], i) => layer.append(h('div', { class: 'twinkle', style: { left: scene.top[0] + dx * u + 'px', top: scene.top[1] - 3 * u + dy * u + 'px', animationDelay: -i * 0.45 + 's' } })));
+    layer.append(h('div', { class: 'rays', style: { left: scene.top[0] + 'px', top: scene.top[1] - 6 * u + 'px', width: 34 * u + 'px', height: 34 * u + 'px' } }));
   }
 
   const world = depth(h('div', { class: 'world', style: size }, lit(land, 'land', still), layer), 1.6);
