@@ -2,6 +2,7 @@
 import { h, modal, closeModal, toast, busy, ago } from '../ui.js';
 import { QUESTS } from '../shared/content.js';
 import { questOf } from './parts.js';
+import { itemPic } from '../game/items.js';
 
 export function teacherPage(app) {
   const box = h('div', {});
@@ -27,7 +28,7 @@ export function teacherPage(app) {
       const send = (ok) => (e) => busy(e.target, async () => take(await app.call('decide', { id: c.id, ok, xp: Number(xp.value), reply: reply.value })));
       return h('div', { class: 'card request' },
         h('div', { class: 'row between' }, h('h2', {}, c.name, h('span', { class: 'muted' }, ' · ' + c.team)), h('span', { class: 'muted' }, ago(c.at))),
-        h('p', {}, h('span', { class: 'quest-icon' }, q.icon), ' ', h('strong', {}, q.name), ' ', h('span', { class: 'muted' }, q.do)),
+        h('p', {}, itemPic(c.quest, 'quest-icon'), ' ', h('strong', {}, q.name), ' ', h('span', { class: 'muted' }, q.do)),
         h('p', { class: 'said' }, '“' + c.note + '”'),
         c.link ? h('p', {}, h('a', { href: c.link, target: '_blank', rel: 'noopener' }, 'Open their work ↗')) : null,
         reply,

@@ -3,6 +3,7 @@
 import { h, calm } from '../ui.js';
 import { ladder } from './board.js';
 import { turning, satchel, questOf } from './parts.js';
+import { itemPic } from '../game/items.js';
 
 const REFRESH = 45000, SPOTLIGHT = 9000, TEAM_TURN = 40000;
 
@@ -45,7 +46,7 @@ export function displayPage(app) {
     news.hidden = !list.length;
     news.replaceChildren(h('div', { class: 'spot-label' }, 'Latest adventures'), ...list.map((r) => {
       const q = questOf(r.quest);
-      return h('div', { class: 'news-line' }, h('span', { class: 'news-icon' }, q ? q.icon : '⭐'), h('span', {}, h('strong', {}, r.name), ' found the ', q ? q.item : 'treasure'), h('span', { class: 'xp-chip' }, '+' + r.xp));
+      return h('div', { class: 'news-line' }, itemPic(r.quest, 'news-icon'), h('span', {}, h('strong', {}, r.name), ' found the ', q ? q.item : 'treasure'), h('span', { class: 'xp-chip' }, '+' + r.xp));
     }));
   };
   const show = (extra) => {

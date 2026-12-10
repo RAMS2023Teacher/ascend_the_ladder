@@ -3,7 +3,7 @@
 import { handle_, TABLES } from '../shared/logic.js';
 import { QUESTS, PARTS } from '../shared/content.js';
 
-const KEY = 'ascend.demo.v1';
+const KEY = 'ascend.demo.v2'; // the build checks for 'ascend.demo.'; raise the number when the demo data changes shape
 export const DEMO_TEACHER = 'teacher@school.test';
 
 function seed() {
@@ -21,7 +21,8 @@ function seed() {
     const look = {};
     for (const slot of Object.keys(PARTS)) {
       const open = PARTS[slot].filter((p) => (p.rank || 0) <= rung);
-      look[slot] = ['hat', 'hold', 'cape', 'pet'].includes(slot) ? open[open.length - 1 - Math.floor(rnd() * Math.min(2, open.length))].id : pick(open).id;
+      if (slot === 'aura' && rnd() < 0.7) { look[slot] = 'none'; continue; } // a few glow, most do not
+      look[slot] = ['hat', 'hold', 'cape', 'pet', 'swag'].includes(slot) ? open[open.length - 1 - Math.floor(rnd() * Math.min(2, open.length))].id : pick(open).id;
     }
     db.People.push({ id, email: name.toLowerCase().replace(/\s/g, '') + '@school.test', name, team: i % 5 === 4 ? 'Team 2' : 'Team 3', role: 'student', ok: '1', look: JSON.stringify(look), joined_at: new Date(t0).toISOString() });
     let left = want[i], n = 0;

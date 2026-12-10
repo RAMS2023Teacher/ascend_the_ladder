@@ -4,6 +4,7 @@ import { QUESTS, PARTS } from '../shared/content.js';
 import { turning, xpBar, satchel, questOf } from './parts.js';
 import { characterSprite } from '../game/models.js';
 import { ladder } from './board.js';
+import { itemPic } from '../game/items.js';
 
 const STATUS = { pending: 'Your teacher is checking it', approved: 'Done!', returned: 'Sent back' };
 
@@ -50,7 +51,7 @@ export function homePage(app) {
 function claimRow(app, c) {
   const q = questOf(c.quest);
   return h('div', { class: 'claim ' + c.status },
-    h('span', { class: 'claim-icon' }, q ? q.icon : '⭐'),
+    itemPic(c.quest, 'claim-icon'),
     h('div', { class: 'claim-text' },
       h('strong', {}, q ? q.name : c.note || 'Bonus XP'),
       h('span', { class: 'muted' }, c.status === 'approved' ? ago(c.at) : STATUS[c.status]),
@@ -64,7 +65,7 @@ export function questsPage(app) {
   const tier = (xp, title) => h('div', { class: 'tier t' + xp },
     h('h2', {}, h('span', { class: 'xp-chip' }, xp + ' XP'), ' ', title),
     QUESTS.filter((q) => q.xp === xp).map((q) => h('button', { class: 'quest' + (waiting.has(q.id) ? ' waiting' : ''), onclick: () => questModal(app, q, waiting.has(q.id)) },
-      h('span', { class: 'quest-icon' }, q.icon),
+      itemPic(q.id, 'quest-icon'),
       h('span', { class: 'quest-name' }, q.name),
       waiting.has(q.id) ? h('span', { class: 'quest-mark' }, '⏳') : app.me.items[q.id] ? h('span', { class: 'quest-mark' }, '✓' + (app.me.items[q.id] > 1 ? '×' + app.me.items[q.id] : '')) : null)));
   return h('div', {},
@@ -85,14 +86,14 @@ function questModal(app, q, waiting) {
         closeModal(); toast('Sent to your teacher!'); app.render();
       }) }, 'Send to my teacher'));
   modal(q.name, h('div', { class: 'quest-detail' },
-    h('div', { class: 'quest-top' }, h('span', { class: 'quest-big' }, q.icon),
+    h('div', { class: 'quest-top' }, itemPic(q.id, 'quest-big'),
       h('div', {}, h('p', { class: 'do' }, q.do), h('p', { class: 'earn' }, 'Earn ', h('strong', {}, '+' + q.xp + ' XP'), ' and the ', h('strong', {}, q.item)))),
     q.list ? h('ul', { class: 'checklist' }, q.list.map((s) => h('li', {}, s))) : null,
     q.link ? h('a', { class: 'btn', href: q.link, target: '_blank', rel: 'noopener' }, q.linkName + ' ↗') : null,
     form));
 }
 
-const SLOTS = [['skin', 'Skin'], ['hair', 'Hair'], ['hairColor', 'Hair color'], ['tunic', 'Tunic'], ['hat', 'Hat'], ['hold', 'In hand'], ['cape', 'Cape'], ['pet', 'Pet']];
+const SLOTS = [['skin', 'Skin'], ['hair', 'Hair'], ['hairColor', 'Hair color'], ['face', 'Facial hair'], ['tunic', 'Tunic'], ['hat', 'Hat'], ['hold', 'In hand'], ['cape', 'On my back'], ['swag', 'Swag'], ['aura', 'Aura'], ['pet', 'Pet']];
 
 export function lookPage(app) {
   const me = app.me, cfg = app.cfg;
@@ -109,9 +110,10 @@ export function lookPage(app) {
       const b = h('button', { class: 'part' + (p.color ? ' swatch' : '') + (locked ? ' locked' : ''), 'data-slot': slot, 'data-id': p.id, disabled: locked,
         title: locked ? 'Reach ' + cfg.ranks[p.rank].name : p.name, onclick: () => { look[slot] = p.id; draw(); } });
       if (p.color) b.append(h('span', { class: 'dot', style: { background: p.color } }));
-      else if (['hat', 'hold', 'cape', 'pet'].includes(slot) && p.id !== 'none') {
-        const pic = characterSprite(Object.assign({}, look, { hat: 'none', hold: 'none', cape: 'none', pet: 'none', [slot]: p.id }), { scale: 2.6, yaw: -24 }).canvas;
-        b.append(pic);
+      else if (p.id !== 'none') {
+        // a small picture of this choice on the student's own character, with nothing else in the way
+        const plain = { hat: 'none', hold: 'none', cape: 'none', pet: 'none', swag: 'none', aura: 'none' };
+        b.append(characterSprite(Object.assign({}, look, plain, { [slot]: p.id }), { scale: 2.6, yaw: -24 }).canvas);
       }
       b.append(h('span', { class: 'part-name' }, p.color ? '' : p.name));
       if (locked) b.append(h('span', { class: 'lock' }, '🔒 ' + cfg.ranks[p.rank].name));

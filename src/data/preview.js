@@ -33,7 +33,7 @@ export function previewCall(board, cfg) {
   // the example student: a Merchant with a few treasures, one quest waiting and one sent back
   const team = cfg.teams.find((x) => board.people.some((p) => p.team === x)) || cfg.teams[0];
   db.People.push({ id: 'example', email: ME, name: 'Sam (example)', team, role: 'student', ok: '1', joined_at: t(20),
-    look: JSON.stringify({ skin: 's3', hair: 'short', hairColor: 'h2', tunic: 't6', hat: 'turban', hold: 'hammer', cape: 'none', pet: 'cat' }) });
+    look: JSON.stringify({ skin: 's3', hair: 'short', hairColor: 'h2', tunic: 't6', hat: 'turban', hold: 'hammer', cape: 'none', swag: 'chain', aura: 'spark', pet: 'cat' }) });
   const mins = cfg.ranks.map((r) => r.min);
   [['novel', 12], ['border', 9], ['drawing', 6], ['haiku', 3], ['postcard', 1]].forEach(([id, ago]) => claim('example', id, QUESTS.find((q) => q.id === id).xp, 'approved', t(ago)));
   const have = 45, want = Math.max(have, mins[3] + 5); // keep Sam a Merchant even if the rungs were changed

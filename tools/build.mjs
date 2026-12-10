@@ -20,7 +20,7 @@ copyFileSync(at('gas/Index.html'), at('dist/Index.html'));
 
 const app = await build({ entryPoints: [at('src/main.js')], bundle: true, minify: true, format: 'iife', write: false, target: 'es2020', legalComments: 'none', define: { DEMO: 'false' } });
 const js = app.outputFiles[0].text;
-if (js.includes('ascend.demo.v1')) throw new Error('The demo store (src/data/local.js) got into the Apps Script bundle. Check the DEMO test in src/main.js.');
+if (js.includes('ascend.demo.')) throw new Error('The demo store (src/data/local.js) got into the Apps Script bundle. Check the DEMO test in src/main.js.');
 const css = (await build({ stdin: { contents: read('css/app.css'), loader: 'css' }, minify: true, write: false })).outputFiles[0].text;
 writeFileSync(at('dist/Styles.html'), `<style>\n${css}</style>\n`);
 

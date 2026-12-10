@@ -5,6 +5,7 @@ import { h, calm } from '../ui.js';
 import { render } from '../game/voxel.js';
 import { buildScene } from '../game/scene.js';
 import { characterSprite, buildCroc, buildCrown, buildCloud } from '../game/models.js';
+import { buildBoat, buildBird } from '../game/props.js';
 
 const sprites = new Map();
 function spriteFor(look, scale, flip) {
@@ -95,6 +96,20 @@ export function drawLadder(host, people, cfg, opts = {}) {
   const cf = cr.at(4, 0, 3);
   cr.canvas.style.left = -cf[0] + 'px'; cr.canvas.style.top = -cf[1] + 'px';
   layer.append(h('div', { class: 'crown', style: { left: scene.centerX + 'px', top: scene.topY - 3 * u + 'px' } }, cr.canvas));
+
+  // life: a boat on the river, birds, firelight, and light behind the crown
+  if (!opts.plain) {
+    const boat = render(buildBoat(), { scale: u * 0.7, yaw: -18, pitch: 24, grain: 0.05 }).canvas;
+    boat.className = 'boat'; boat.style.top = scene.riverY - boat.height * 0.86 + 'px';
+    layer.append(boat);
+    [[9, 0], [13, 4], [17, 9]].forEach(([top, delay], i) => {
+      const b = render(buildBird(), { scale: u * 0.45, yaw: 0, pitch: 10, grain: 0 }).canvas;
+      b.className = 'bird'; b.style.top = top + '%'; b.style.animationDelay = -delay - i * 0.3 + 's, ' + -i * 0.2 + 's';
+      sky.append(b);
+    });
+    scene.fires.forEach(([x, y], i) => layer.append(h('div', { class: 'fire', style: { left: x + 'px', top: y + 'px', width: 5 * u + 'px', height: 5 * u + 'px', animationDelay: -i * 0.37 + 's' } })));
+    layer.append(h('div', { class: 'rays', style: { left: scene.centerX + 'px', top: scene.topY - 6 * u + 'px', width: 34 * u + 'px', height: 34 * u + 'px' } }));
+  }
 
   host.replaceChildren(sky, land, layer);
   host.classList.add('scene');

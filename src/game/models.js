@@ -46,7 +46,15 @@ export function buildCharacter(lookIn) {
   for (const x of [0, 8]) { v.box(x, 5, 1, 2, 6, 3, skin); v.box(x, 9, 1, 2, 2, 3, tunic); }
 
   // cape hangs behind the body
-  if (look.cape !== 'none') {
+  if (look.cape === 'pack') {
+    v.box(3, 5, -1, 4, 5, 2, '#8a5a34'); v.box(3, 9, -1, 4, 1, 2, '#6b4a2b'); v.box(4, 6, -2, 2, 2, 1, '#cdbb86');
+    for (const x of [2, 7]) v.box(x, 6, 4, 1, 5, 1, '#6b4a2b');
+  } else if (look.cape === 'wings') {
+    for (const dir of [-1, 1]) for (let i = 0; i < 5; i++) {
+      const x = dir < 0 ? 1 - i : 8 + i;
+      v.box(x, 6 + Math.floor(i / 2), 0, 1, 7 - i, 1, i % 2 ? '#1f9c8f' : GOLD);
+    }
+  } else if (look.cape !== 'none') {
     const c = { cloak: '#6b4a2b', royal: PURPLE, legend: RED }[look.cape];
     v.box(1, 2, 0, 8, 9, 1, (x, y) => (look.cape !== 'cloak' && (y === 2 || x === 1 || x === 8) ? GOLD : c));
     v.box(1, 10, 0, 8, 1, 1, look.cape === 'cloak' ? tint(c, 0.8) : GOLD);
@@ -57,21 +65,69 @@ export function buildCharacter(lookIn) {
   v.set(3, 13, 5, EYE).set(6, 13, 5, EYE);
   v.set(4, 12, 5, tint(skin, 0.8)).set(5, 12, 5, tint(skin, 0.8));
 
-  // hair sits around the head as an extra layer
-  if (look.hair !== 'none') {
-    v.box(2, 17, 0, 6, 1, 6, hair);            // top
-    v.box(2, 13, -1, 6, 5, 1, hair);           // back
-    for (const x of [1, 8]) v.box(x, 14, 0, 1, 4, 4, hair); // sides
-    v.box(2, 16, 5, 6, 1, 1, hair);            // fringe
-    if (look.hair === 'bob') { v.box(2, 11, -1, 6, 2, 1, hair); for (const x of [1, 8]) v.box(x, 11, 0, 1, 7, 5, hair); }
-    if (look.hair === 'long') { v.box(2, 6, -1, 6, 7, 1, hair); for (const x of [1, 8]) v.box(x, 11, 0, 1, 3, 3, hair); }
-    if (look.hair === 'curly') {
-      for (const x of [1, 8]) v.box(x, 13, 0, 1, 5, 6, hair);
-      for (let x = 2; x <= 7; x++) for (let z = 0; z <= 5; z++) if ((x + z) % 2 === 0) v.set(x, 18, z, hair);
-      v.box(2, 15, 5, 6, 1, 1, hair);
-    }
-    if (look.hair === 'bun') v.box(4, 18, 2, 2, 2, 2, hair);
-    if (look.hair === 'tail') { v.box(4, 15, -2, 2, 2, 1, hair); v.box(4, 9, -2, 2, 6, 1, hair); }
+  // hair sits around the head as an extra layer (the head is x 2..7, y 11..16, z 0..5)
+  const hv = new Vox();
+  const style = look.hair;
+  const cap = () => {
+    hv.box(2, 17, 0, 6, 1, 6, hair);            // top
+    hv.box(2, 13, -1, 6, 5, 1, hair);           // back
+    for (const x of [1, 8]) hv.box(x, 14, 0, 1, 4, 4, hair); // sides
+    hv.box(2, 16, 6, 6, 1, 1, hair);            // fringe
+  };
+  const tie = RED;
+  switch (style) {
+    case 'none': break;
+    case 'buzz': hv.box(2, 17, 0, 6, 1, 6, hair); hv.box(2, 15, -1, 6, 3, 1, hair); for (const x of [1, 8]) hv.box(x, 16, 0, 1, 2, 3, hair); break;
+    case 'mohawk': hv.box(4, 17, -1, 2, 3, 7, hair); hv.box(4, 13, -1, 2, 4, 1, hair); break;
+    case 'afro':
+      for (let x = 0; x <= 9; x++) for (let y = 13; y <= 20; y++) for (let z = -2; z <= 7; z++) {
+        const inside = x >= 2 && x <= 7 && y <= 16 && z >= 0 && z <= 5;
+        const face = z >= 6 && y < 16;
+        const edges = (x === 0 || x === 9 ? 1 : 0) + (y === 13 || y === 20 ? 1 : 0) + (z === -2 || z === 7 ? 1 : 0);
+        if (!inside && !face && edges < 2) hv.set(x, y, z, hair);
+      }
+      break;
+    default:
+      cap();
+      if (style === 'bob') { hv.box(2, 11, -1, 6, 2, 1, hair); for (const x of [1, 8]) hv.box(x, 11, 0, 1, 7, 5, hair); }
+      if (style === 'long') { hv.box(2, 6, -1, 6, 7, 1, hair); for (const x of [1, 8]) hv.box(x, 11, 0, 1, 3, 3, hair); }
+      if (style === 'wavy') {
+        hv.box(2, 5, -1, 6, 8, 1, hair); hv.box(1, 6, -1, 1, 5, 1, hair); hv.box(8, 6, -1, 1, 5, 1, hair);
+        for (const x of [1, 8]) { hv.box(x, 11, 0, 1, 6, 5, hair); hv.box(x, 8, 4, 1, 3, 1, hair); }
+      }
+      if (style === 'curly') {
+        for (const x of [1, 8]) hv.box(x, 13, 0, 1, 5, 6, hair);
+        for (let x = 2; x <= 7; x++) for (let z = 0; z <= 5; z++) if ((x + z) % 2 === 0) hv.set(x, 18, z, hair);
+        hv.box(2, 15, 6, 6, 1, 1, hair);
+      }
+      if (style === 'spiky') {
+        for (let x = 2; x <= 7; x++) for (let z = 0; z <= 5; z++) { if ((x + z) % 2 === 0) hv.set(x, 18, z, hair); if ((x * 3 + z) % 5 === 0) hv.box(x, 18, z, 1, 2, 1, hair); }
+        hv.set(3, 17, 6, hair).set(6, 17, 6, hair);
+      }
+      if (style === 'bun') hv.box(4, 18, 2, 2, 2, 2, hair);
+      if (style === 'tail') { hv.box(4, 15, -2, 2, 2, 1, hair); hv.box(4, 9, -2, 2, 6, 1, hair); }
+      if (style === 'puffs') for (const x of [1, 6]) hv.box(x, 17, 1, 3, 3, 3, hair);
+      if (style === 'pigtails') for (const x of [0, 9]) { hv.box(x, 12, 2, 1, 4, 2, hair); hv.set(x, 16, 2, tie).set(x, 16, 3, tie); }
+      if (style === 'braids') for (const x of [1, 8]) { hv.box(x, 8, 4, 1, 6, 1, hair); hv.set(x, 7, 4, tie); }
+  }
+  // a hat that covers the head hides the hair on top, so nothing pokes through it
+  const covers = ['straw', 'bandana', 'turban', 'pith', 'nemes', 'helm'].includes(look.hat);
+  for (const [x, y, z, c] of hv.m.values()) {
+    if (covers && (y >= 17 || (y === 16 && z === 6))) continue;
+    v.set(x, y, z, c);
+  }
+
+  // facial hair, in the hair colour
+  switch (look.face) {
+    case 'mustache': v.box(3, 12, 6, 4, 1, 1, hair); break;
+    case 'goatee': v.box(4, 11, 6, 2, 1, 1, hair); v.set(3, 12, 6, hair).set(6, 12, 6, hair); break;
+    case 'sideburns': for (const x of [1, 8]) v.box(x, 11, 3, 1, 4, 3, hair); break;
+    case 'beard': case 'longbeard':
+      v.box(2, 11, 6, 6, 1, 1, hair); v.box(2, 12, 6, 2, 1, 1, hair); v.box(6, 12, 6, 2, 1, 1, hair);
+      for (const x of [1, 8]) v.box(x, 11, 2, 1, 3, 5, hair);
+      if (look.face === 'longbeard') { v.box(3, 9, 5, 4, 2, 2, hair); v.box(4, 7, 5, 2, 2, 1, hair); }
+      break;
+    case 'pharaoh': v.box(4, 11, 6, 2, 1, 1, GOLD); v.box(4, 7, 5, 2, 4, 1, (x, y) => (y % 2 ? '#2456a6' : GOLD)); break;
   }
 
   // hats
@@ -135,6 +191,25 @@ export function buildCharacter(lookIn) {
     case 'scepter': v.box(9, 5, 4, 1, 8, 1, GOLD); v.set(8, 12, 4, GOLD).set(10, 12, 4, GOLD).set(9, 13, 4, RED); break;
   }
 
+  // swag: jewellery and other finishing touches
+  const sw = look.swag, all = sw === 'bling';
+  if (sw === 'chain' || all) { v.box(3, 10, 4, 4, 1, 1, GOLD); v.box(4, 9, 4, 2, 1, 1, GOLD); if (all) v.set(4, 8, 4, GOLD).set(5, 8, 4, '#1f9c8f'); }
+  if (sw === 'cuffs' || all) for (const x of [0, 8]) v.box(x, 6, 1, 2, 2, 3, GOLD);
+  if (sw === 'shades' || all) { v.box(2, 13, 6, 6, 1, 1, '#17131a'); v.set(3, 14, 6, '#17131a').set(6, 14, 6, '#17131a'); for (const x of [1, 8]) v.box(x, 13, 3, 1, 1, 3, '#17131a'); }
+  if (sw === 'earrings' || all) for (const x of [1, 8]) v.box(x, 11, 3, 1, 2, 1, GOLD);
+  if (sw === 'ankh') { v.set(3, 10, 4, WOOD).set(6, 10, 4, WOOD); v.box(4, 9, 4, 2, 1, 1, GOLD); v.box(3, 8, 4, 4, 1, 1, GOLD); v.box(4, 6, 4, 2, 2, 1, GOLD); }
+  if (sw === 'sandals' || all) for (const x of [2, 6]) { v.box(x, 0, 1, 2, 1, 4, GOLD); v.set(x, 1, 3, GOLD).set(x + 1, 1, 3, GOLD); }
+  if (sw === 'sash') for (let i = 0; i < 6; i++) { v.set(2 + i, 10 - i, 4, RED); if (i < 5) v.set(3 + i, 10 - i, 4, GOLD); }
+  if (sw === 'collar' || all) { v.box(2, 10, 4, 6, 1, 1, GOLD); v.box(2, 9, 4, 6, 1, 1, (x) => (x % 2 ? '#1f9c8f' : RED)); v.box(3, 8, 4, 4, 1, 1, GOLD); for (const x of [0, 8]) v.box(x, 10, 1, 2, 1, 3, GOLD); }
+
+  // aura: sparks floating around the character (the glow itself is added to the picture)
+  const aura = PARTS.aura.find((p) => p.id === look.aura);
+  if (aura && aura.glow) {
+    const cols = aura.id === 'rainbow' ? ['#ff5a5a', '#ffb13d', '#ffe94d', '#5fd68a', '#5ab4ff', '#b48cff'] : [aura.glow, tint(aura.glow, 1.25), '#ffffff'];
+    [[-2, 3, 4], [11, 5, 5], [-1, 10, -1], [11, 13, 4], [-2, 16, 3], [10, 20, 0], [1, 22, 4], [7, 23, 1], [-3, 7, 1], [5, 24, 3], [-1, 20, 5], [12, 17, 0]]
+      .forEach(([x, y, z], i) => v.set(x, y, z, cols[i % cols.length]));
+  }
+
   // pets
   switch (look.pet) {
     case 'cat': {
@@ -160,10 +235,26 @@ export function buildCharacter(lookIn) {
   return v;
 }
 
+/** The colour of a look's aura glow, or '' for none. */
+export function glowOf(look) {
+  const a = PARTS.aura.find((p) => p.id === (look && look.aura));
+  return (a && a.glow) || '';
+}
+
 /** A character as a picture. Returns { canvas, feet: [px, py] } where feet is the spot it stands on. */
 export function characterSprite(look, opts = {}) {
   const r = render(buildCharacter(look), Object.assign({ scale: 5, yaw: -22, pitch: 24, grain: 0.05 }, opts));
-  return { canvas: r.canvas, feet: r.at(5, 0, 2.5) };
+  const feet = r.at(5, 0, 2.5), glow = glowOf(look);
+  if (!glow) return { canvas: r.canvas, feet };
+  // the aura's glow: the picture drawn again with a coloured halo behind it
+  const pad = Math.ceil(r.scale * 3);
+  const c = document.createElement('canvas');
+  c.width = r.canvas.width + pad * 2; c.height = r.canvas.height + pad * 2;
+  const g = c.getContext('2d');
+  g.shadowColor = glow; g.shadowBlur = pad * 0.8;
+  g.drawImage(r.canvas, pad, pad); g.drawImage(r.canvas, pad, pad);
+  g.shadowBlur = 0; g.drawImage(r.canvas, pad, pad);
+  return { canvas: c, feet: [feet[0] + pad, feet[1] + pad] };
 }
 
 /** The crocodile from the poster. `open` lifts its jaw. Runs along x, nose to the right. */

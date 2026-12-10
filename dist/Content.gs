@@ -65,8 +65,14 @@ const PARTS = {
     { id: 's5', name: 'Tone 5', color: '#7c4d2a' }, { id: 's6', name: 'Tone 6', color: '#54331d' },
   ],
   hair: [
-    { id: 'short', name: 'Short' }, { id: 'bob', name: 'Bob' }, { id: 'long', name: 'Long' },
-    { id: 'curly', name: 'Curly' }, { id: 'bun', name: 'Bun' }, { id: 'tail', name: 'Ponytail' }, { id: 'none', name: 'None' },
+    { id: 'short', name: 'Short' }, { id: 'buzz', name: 'Buzz cut' }, { id: 'spiky', name: 'Spiky' }, { id: 'curly', name: 'Curly' },
+    { id: 'afro', name: 'Afro' }, { id: 'puffs', name: 'Puffs' }, { id: 'bob', name: 'Bob' }, { id: 'long', name: 'Long' },
+    { id: 'wavy', name: 'Long wavy' }, { id: 'braids', name: 'Braids' }, { id: 'pigtails', name: 'Pigtails' }, { id: 'tail', name: 'Ponytail' },
+    { id: 'bun', name: 'Bun' }, { id: 'mohawk', name: 'Mohawk' }, { id: 'none', name: 'None' },
+  ],
+  face: [
+    { id: 'none', name: 'None' }, { id: 'mustache', name: 'Mustache' }, { id: 'goatee', name: 'Goatee' }, { id: 'sideburns', name: 'Sideburns' },
+    { id: 'beard', name: 'Beard' }, { id: 'longbeard', name: 'Long beard' }, { id: 'pharaoh', name: 'Pharaoh\u2019s beard', rank: 6 },
   ],
   hairColor: [
     { id: 'h1', name: 'Black', color: '#2a2019' }, { id: 'h2', name: 'Brown', color: '#5b3a22' },
@@ -106,8 +112,35 @@ const PARTS = {
   cape: [
     { id: 'none', name: 'No cape' },
     { id: 'cloak', name: 'Travel cloak', rank: 3 },
+    { id: 'pack', name: 'Explorer pack', rank: 4 },
     { id: 'royal', name: 'Royal cape', rank: 6 },
+    { id: 'wings', name: 'Falcon wings', rank: 7 },
     { id: 'legend', name: 'Legend’s cape', rank: 8 },
+  ],
+  swag: [
+    { id: 'none', name: 'None' },
+    { id: 'chain', name: 'Gold chain' },
+    { id: 'cuffs', name: 'Gold cuffs', rank: 1 },
+    { id: 'shades', name: 'Shades', rank: 1 },
+    { id: 'earrings', name: 'Earrings', rank: 2 },
+    { id: 'ankh', name: 'Ankh amulet', rank: 2 },
+    { id: 'sandals', name: 'Golden sandals', rank: 3 },
+    { id: 'sash', name: 'Champion sash', rank: 4 },
+    { id: 'collar', name: 'Jeweled collar', rank: 5 },
+    { id: 'bling', name: 'Full pharaoh bling', rank: 8 },
+  ],
+  // An aura is a glow with floating sparks. `glow` is its colour.
+  aura: [
+    { id: 'none', name: 'No aura' },
+    { id: 'spark', name: 'Sparkles', glow: '#ffe680' },
+    { id: 'oasis', name: 'Oasis breeze', glow: '#5fd68a', rank: 1 },
+    { id: 'frost', name: 'Frost', glow: '#8fe0ff', rank: 2 },
+    { id: 'flame', name: 'Flame', glow: '#ff7a2c', rank: 3 },
+    { id: 'storm', name: 'Storm', glow: '#a98bff', rank: 4 },
+    { id: 'rose', name: 'Rose gold', glow: '#ff8fb8', rank: 5 },
+    { id: 'shadow', name: 'Shadow', glow: '#4a2f78', rank: 6 },
+    { id: 'sun', name: 'Sun god', glow: '#ffc21f', rank: 7 },
+    { id: 'rainbow', name: 'Legendary', glow: '#fff2a8', rank: 8 },
   ],
   pet: [
     { id: 'none', name: 'No pet' },
@@ -117,7 +150,7 @@ const PARTS = {
   ],
 };
 
-const DEFAULT_LOOK = { skin: 's3', hair: 'short', hairColor: 'h2', tunic: 't1', hat: 'none', hold: 'none', cape: 'none', pet: 'none' };
+const DEFAULT_LOOK = { skin: 's3', hair: 'short', face: 'none', hairColor: 'h2', tunic: 't1', hat: 'none', hold: 'none', cape: 'none', swag: 'none', aura: 'none', pet: 'none' };
 
 /** Which rung (index into ranks) this much XP reaches. */
 function rankIndex(xp, ranks) {

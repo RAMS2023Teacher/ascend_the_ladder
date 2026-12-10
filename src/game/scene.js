@@ -2,6 +2,7 @@
 // above. Students stand on the terrace of their rank; a wooden ladder climbs the middle.
 import { Vox, render, noise } from './voxel.js';
 import { mix, tint, buildPalm, buildPyramid, buildStones } from './models.js';
+import { PROPS, FIRES, BANDS, buildSphinx } from './props.js';
 
 const PITCH = 28;
 const WALL = 7;     // blocks from one terrace up to the next
@@ -26,12 +27,18 @@ export function buildScene(width, height, levels) {
   const margin = Math.round(W * 0.05), inset = Math.max(1, Math.round(W * 0.038));
   const v = new Vox();
 
-  // sand
+  // sand, then the river along the front
+  const BANK = FRONT - 7;
   for (let x = 0; x < W; x++) for (let z = -FAR; z < FRONT; z++) {
     const n = noise(x >> 1, 0, z >> 1);
-    v.set(x, -1, z, n > 0.9 ? '#e3c98a' : n < 0.08 ? '#d2b572' : '#dcc07e');
+    if (z >= BANK) v.set(x, -2, z, noise(x >> 2, 5, z) > 0.8 ? '#7cc4dc' : n > 0.55 ? '#3f97c2' : '#3489b6');
+    else v.set(x, -1, z, n > 0.9 ? '#e3c98a' : n < 0.08 ? '#d2b572' : '#dcc07e');
   }
-  for (let x = 0; x < W; x++) v.box(x, -3, FRONT - 1, 1, 2, 1, '#c9aa66');
+  for (let x = 0; x < W; x++) {
+    v.box(x, -3, FRONT - 1, 1, 1, 1, '#2a6f96');
+    // reeds on the bank, away from the foot of the ladder
+    if (noise(x, 3, 7) > 0.8 && Math.abs(x - cx) > 12) { const hgt = 1 + Math.floor(noise(x, 4, 7) * 3); v.box(x, -1, BANK, 1, hgt, 1, '#4f9a54'); v.set(x, -1 + hgt, BANK, '#8a6238'); }
+  }
 
   const x0 = (k) => margin + k * inset, x1 = (k) => W - margin - k * inset;
   const zf = (k) => -k * DEPTH; // the front of block k
@@ -46,6 +53,7 @@ export function buildScene(width, height, levels) {
         let c = tint(stone, 0.93 + brick * 0.14);
         if ((x + off) % 4 === 0 && y < yt) c = tint(stone, 0.84);
         if ((y - yb) % 2 === 1 && y < yt - 1) c = tint(c, 0.95);
+        if (y === yt - 1) c = (x >> 1) % 2 ? BANDS[k % BANDS.length] : tint(cap, 0.96); // the rank's painted band
         if (y === yt) c = cap;
         v.set(x, y, zf(k) - 1, c);
       }
@@ -59,7 +67,7 @@ export function buildScene(width, height, levels) {
       const pick = noise(gx, k, 91);
       if (pick > 0.5 || Math.abs(gx + 2 - cx) < 16) continue;
       const g = GLYPHS[Math.floor(pick * 2 * GLYPHS.length) % GLYPHS.length];
-      g.forEach((line, r) => [...line].forEach((bit, i) => { if (bit === '1') v.set(gx + i, yt - 1 - r, zf(k) - 1, tint(stone, 0.78)); }));
+      g.forEach((line, r) => [...line].forEach((bit, i) => { if (bit === '1') v.set(gx + i, yt - 2 - r, zf(k) - 1, tint(stone, 0.78)); }));
     }
     // ladder up this wall
     const lz = zf(k);
@@ -67,11 +75,28 @@ export function buildScene(width, height, levels) {
     for (let y = yb + 1; y < yb + WALL; y += 2) v.box(cx - 4, y, lz, 8, 1, 1, '#9c6a3a');
   }
 
+  // each rank's scenery stands on the shoulder of the block below it, clear of the students
+  const fires = [];
+  for (let k = 0; k <= levels; k++) {
+    const pair = PROPS[k % PROPS.length], y = k * WALL, room = k === 0 ? margin : inset;
+    if (room < 5) continue;
+    [0, 1].forEach((side) => {
+      if (!pair[side]) return;
+      const px = side === 0 ? x0(k) - room + Math.max(0, Math.floor((room - 6) / 2)) : x1(k) + Math.max(0, Math.floor((room - 6) / 2));
+      const pz = zf(k) - 3;
+      v.add(pair[side](), px, y, pz);
+      ((FIRES[k] || [])[side] || []).forEach(([fx, fy, fz]) => fires.push([px + fx, y + fy, pz + fz]));
+    });
+  }
+
   // things from the poster, out on the sand
-  v.add(buildPyramid(Math.max(4, Math.min(9, margin))), 1, 0, -30);
-  v.add(buildStones(), W - 27, 0, -34);
-  v.add(buildPalm(1), Math.max(1, margin - 7), 0, 2);
-  v.add(buildPalm(-1), W - Math.max(3, margin - 5), 0, -1);
+  v.add(buildPyramid(14, '#d8b874'), 0, 0, -40);
+  v.add(buildPyramid(10, '#e0c07a'), W - 20, 0, -44);
+  v.add(buildStones(), W - 27, 0, -30);
+  v.add(buildSphinx(), 0, 0, 1);
+  v.add(buildPalm(1), 7, 0, -8);
+  v.add(buildPalm(-1), W - 9, 0, -4);
+  v.add(buildPalm(1), W - 12, 0, 3);
 
   const r = render(v, { scale, yaw: 0, pitch: PITCH, grain: 0.03, pad: 0 });
   const tiers = [];
@@ -84,5 +109,5 @@ export function buildScene(width, height, levels) {
       faceTop: r.at(0, y + WALL, zf(k))[1], faceBottom: r.at(0, y, zf(k))[1],
     });
   }
-  return { canvas: r.canvas, scale, tiers, centerX: r.at(cx, 0, 0)[0], topY: r.at(0, (levels + 1) * WALL, zf(levels) - 3)[1], frontY: r.at(0, 0, FRONT - 3)[1] };
+  return { canvas: r.canvas, scale, tiers, fires: fires.map((f) => r.at(f[0], f[1], f[2])), riverY: r.at(0, -1, FRONT - 3)[1], centerX: r.at(cx, 0, 0)[0], topY: r.at(0, (levels + 1) * WALL, zf(levels) - 3)[1], frontY: r.at(0, -1, FRONT - 5)[1] };
 }

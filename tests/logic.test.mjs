@@ -118,3 +118,13 @@ test('the teacher\'s student view answers as an example student and touches noth
   await assert.rejects(call('teacher'), /Only a teacher/);
   assert.equal(JSON.stringify(s.db), before);
 });
+
+test('every quest has block art for its treasure', async () => {
+  const { ITEM_ART } = await import('../src/game/items.js');
+  for (const q of QUESTS) {
+    const art = ITEM_ART[q.id];
+    assert.ok(art, q.id + ' has no art');
+    assert.ok(art.every((row) => row.length === art[0].length), q.id + ' has rows of different widths');
+  }
+  assert.ok(ITEM_ART.star);
+});

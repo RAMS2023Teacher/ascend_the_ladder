@@ -24,7 +24,7 @@ See `README.md` for what exists, how to run it, and how it is deployed.
 - `src/data/local.js` is the demo store; the build sets `DEMO` false and fails if the demo store is in the bundle. `src/data/remote.js` retries `BUSY:` answers.
 - `src/data/preview.js` is the teacher's **Student view**: the real rules on an in-memory copy with an example student, so it never calls the server. Keep it that way.
 - Cells are text. `enc_` guards formula-like text. New columns go at the end of a table in `TABLES`.
-- `src/game/voxel.js` is the block renderer (painter-sorted cubes, top/front/one side). `models.js` builds characters and props; `scene.js` builds the ladder: one block per rank, rank k's plank on block k's front wall, rank k's students standing in front of it.
+- `src/game/voxel.js` is the block renderer (painter-sorted cubes, top/front/one side). `models.js` builds characters (a hat that covers the head removes the hair above it; an aura is sparks in the model plus a glow added to the picture); `items.js` holds each quest's treasure as extruded pixel art; `props.js` holds each rank's scenery, which stands on the shoulder of the block below so it never hides students; `scene.js` builds the ladder: one block per rank, rank k's plank on block k's front wall, rank k's students standing in front of it.
 - `src/views/board.js` draws the land once to a canvas and places planks, characters and name tags over it as page elements, so names stay sharp. Names must always be visible; crowded rungs stagger into two rows and two tag lines.
 - App code is shipped to Apps Script as base64 inside `App.html` with a length check, because Apps Script rewrites inline scripts and a paste can arrive cut short.
 

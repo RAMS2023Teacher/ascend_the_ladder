@@ -14,7 +14,7 @@ No outside hosting or services.
 
 | For | What they get |
 | --- | --- |
-| Students | **My Legend** (character, rank, XP bar, satchel of treasures, adventures), **Quests** (all 27 options from the doc, sorted 5 / 10 / 20 XP), **Character** (hats, tools, capes and pets that unlock as they climb), **Ladder** (their team) |
+| Students | **My Legend** (character, rank, XP bar, satchel of treasures, adventures), **Quests** (all 27 options from the doc, sorted 5 / 10 / 20 XP), **Character** (15 hair styles, facial hair, hats, tools, capes, wings, swag, auras and pets, most unlocking as they climb), **Ladder** (their team) |
 | Teachers | **Requests** (approve or send back, change the XP, leave a note), **Students** (import from Google Classroom or paste a list, give XP, rename, let newcomers in), **Setup** (XP per rung, team names), **Student view** (click around as an example student; nothing is saved) |
 | The wall monitor | **Display**: the whole ladder for one team at a time, a spotlight on one student and their treasures, the latest adventures, and a cheer when someone climbs a rung. It refreshes itself. |
 
@@ -60,7 +60,6 @@ The Classroom import sees the classes of the teacher who deployed the app.
 
 - **XP for the lower rungs.** The poster photo shows 100 / 140 / 180 / 250+ for the top four. The
   lower four (1 / 20 / 40 / 70) are a guess. Change them in Teacher → Setup.
-- Treasures are emoji for now; block-art treasures would match the characters.
 - Teachers cannot yet edit the quest list in the app (it lives in `src/shared/content.js`).
 - More "adventure": a map of the ancient world where each quest is a place visited.
 - Display polish once it is on the real monitor (name size with a full team of 46, portrait mode).
