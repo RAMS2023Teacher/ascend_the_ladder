@@ -13,7 +13,7 @@ const FRONT = 13;   // sand in front of the monument
 const FAR = 170;    // sand behind it. The view looks down, so the ground has to run a long way back to rise behind the ladder
 export const PITCH_DEG = PITCH;
 export const YAW_DEG = YAW;
-export const UNITS_TALL = 101; // the whole picture, in screen units, at this pitch
+export const UNITS_TALL = 108; // the whole picture, in screen units, at this pitch
 
 /**
  * Build the picture for a box of width x height pixels. There is one block per rank, each set
@@ -78,6 +78,7 @@ export function buildScene(width, height, levels, land) {
         if ((y - yb) % 2 === 1 && y < yt - 1) c = tint(c, 0.95);
         if (y === yt - 1) c = (x >> 1) % 2 ? BANDS[k % BANDS.length] : tint(cap, 0.96); // the rank's painted band
         if (y === yt) c = cap;
+        if (land.paint) c = land.paint(c, { x, row: y - yb, k, W, cx, levels, stone, cap }) || c;
         v.set(x, y, zf(k) - 1, c);
       }
       // the terrace: as deep as the next block's front where one stands on it, else a shoulder
@@ -99,10 +100,19 @@ export function buildScene(width, height, levels, land) {
       g.forEach((line, r) => [...line].forEach((bit, i) => { if (bit === '1') v.set(gx + i, yt - 2 - r, zf(k) - 1, tint(stone, 0.78)); }));
     }
     // ladder up this wall
+    if (land.ladder === false) continue;
     const lz = zf(k);
     for (const lx of [cx - 5, cx + 4]) v.box(lx, yb, lz, 1, WALL + (k < levels ? 2 : 0), 1, '#6b3f1d');
     for (let y = yb + 1; y < yb + WALL; y += 2) v.box(cx - 4, y, lz, 8, 1, 1, '#9c6a3a');
   }
+
+  // The land may now dress the plain stepped ladder as its own kind of monument: see lands/egypt.js.
+  if (land.build) land.build({
+    v, levels, W, cx, WALL, DEPTH, SHOULDER, x0, x1, zf,
+    yb: (k) => k * WALL, yt: (k) => k * WALL + WALL - 1,
+    stone: (k) => mix(land.stone[0], land.stone[1], k / Math.max(1, levels)), cap: (k) => mix(land.cap[0], land.cap[1], k / Math.max(1, levels)),
+    band: (k) => BANDS[k % BANDS.length], tint, mix, noise,
+  });
 
   // each rank's scenery stands on the shoulder of the block below it, clear of the students
   const fires = [];
