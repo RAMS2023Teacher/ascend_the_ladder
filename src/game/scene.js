@@ -1,14 +1,14 @@
 // The ladder: a stepped monument with one terrace per rank, seen from the front and a little
 // above. Students stand on the terrace of their rank; a wooden ladder climbs the middle.
 import { Vox, render, noise } from './voxel.js';
-import { mix, tint } from './models.js';
+import { mix, tint, buildPalm, buildPyramid, buildStones } from './models.js';
 import { PROPS, FIRES, BANDS, buildSphinx } from './props.js';
 
 const PITCH = 28;
 const WALL = 7;     // blocks from one terrace up to the next
 const DEPTH = 6;    // how far back each terrace goes
 const FRONT = 13;   // sand in front of the monument
-const FAR = 30;     // sand behind it; the far dunes and pyramids are separate pictures behind this one
+const FAR = 126;    // sand behind it. The view looks down, so the ground has to run a long way back to rise behind the ladder
 export const PITCH_DEG = PITCH;
 export const UNITS_TALL = 101; // the whole picture, in screen units, at this pitch
 
@@ -33,7 +33,12 @@ export function buildScene(width, height, levels) {
   for (let x = 0; x < W; x++) for (let z = -FAR; z < FRONT; z++) {
     const n = noise(x >> 1, 0, z >> 1);
     if (z >= BANK) v.set(x, -2, z, noise(x >> 2, 5, z) > 0.8 ? '#7cc4dc' : n > 0.55 ? '#3f97c2' : '#3489b6');
-    else v.set(x, -1, z, mix(n > 0.9 ? '#e3c98a' : n < 0.08 ? '#d2b572' : '#dcc07e', '#f0deb0', Math.min(1, Math.max(0, -z) / FAR) * 0.7)); // paler with distance
+    else {
+      const sand = mix(n > 0.9 ? '#e3c98a' : n < 0.08 ? '#d2b572' : '#dcc07e', '#f3e4ba', Math.min(1, Math.max(0, -z) / FAR) * 0.75); // paler with distance
+      v.set(x, -1, z, sand);
+      // low dunes out behind the ladder
+      if (z < -DEPTH * (levels + 2) && Math.sin(x * 0.13 + z * 0.05) + Math.sin(z * 0.21 + x * 0.04) + noise(x >> 2, 8, z >> 2) > 1.9) v.set(x, 0, z, tint(sand, 1.03));
+    }
   }
   for (let x = 0; x < W; x++) {
     v.box(x, -3, FRONT - 1, 1, 1, 1, '#2a6f96');
@@ -93,6 +98,14 @@ export function buildScene(width, height, levels) {
 
   // the sphinx from the poster, out on the sand
   v.add(buildSphinx(), 2, 0, 1);
+  // the pyramids stand on the same ground, far behind
+  const hazy = (c, z) => mix(c, '#f3e4ba', (-z / FAR) * 0.45);
+  v.add(buildPyramid(22, hazy('#d8b874', -72)), 1, 0, -72);
+  v.add(buildPyramid(17, hazy('#dcbd78', -88)), W - 37, 0, -88);
+  v.add(buildPyramid(11, hazy('#dcbd78', -108)), Math.round(W * 0.2), 0, -108);
+  const behind = -DEPTH * (levels + 1) - 8; // clear of the back of the ladder's lowest block
+  v.add(buildStones(), W - 30, 0, behind - 2);
+  v.add(buildPalm(1), 30, 0, behind); v.add(buildPalm(-1), 36, 0, behind + 3); v.add(buildPalm(1), W - 8, 0, behind - 12);
   const palms = [[9, -8, 1], [W - 11, -4, -1], [W - 14, 3, 1]]; // drawn by the board, so they can sway
 
   const r = render(v, { scale, yaw: 0, pitch: PITCH, grain: 0.03, pad: 0 });

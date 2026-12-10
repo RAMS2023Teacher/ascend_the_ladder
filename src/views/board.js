@@ -5,7 +5,7 @@ import { h, calm } from '../ui.js';
 import { render } from '../game/voxel.js';
 import { noise } from '../game/voxel.js';
 import { buildScene, UNITS_TALL, PITCH_DEG } from '../game/scene.js';
-import { characterSprite, buildCroc, buildCrown, buildCloud, buildPalm, buildPyramid } from '../game/models.js';
+import { characterSprite, buildCroc, buildCrown, buildCloud, buildPalm } from '../game/models.js';
 import { buildBoat, buildBird } from '../game/props.js';
 
 const sprites = new Map();
@@ -42,21 +42,11 @@ function ridge(g, base, step, rise, color) {
   for (let i = 0, x = 0; x < g.canvas.width; i++, x += step) { const up = Math.max(1, Math.round(rise(i))) * step; g.fillRect(x, base - up, step + 1, up + step * 6); }
 }
 
-/**
- * What is far away, as two pictures that move less than the land: hazy mountains, then two great
- * pyramids. The ladder fills most of the screen, so these are tall enough to show beside its top.
- */
+/** What is beyond the edge of the sand: two rows of hazy mountains, which move less than the land. */
 function backdrop(w, hgt, u, horizon) {
   const far = blank(w, hgt), mid = blank(w, hgt);
-  let g = far.getContext('2d');
-  const side = (x) => Math.min(1, Math.abs(x / w - 0.5) * 2.4); // higher towards the edges, low behind the crown
-  ridge(g, horizon, u * 1.5, (i) => 20 + 26 * side(i * u * 1.5) + 4 * Math.sin(i * 0.11 + 1) + 3 * Math.sin(i * 0.29) + 2 * Math.sin(i * 0.7 + 2), '#7fb5c6');
-  ridge(g, horizon, u, (i) => 20 + 18 * side(i * u) + 4 * Math.sin(i * 0.07 + 4) + 3 * Math.sin(i * 0.21 + 1) + noise(i, 2, 9), '#a6cbc3');
-  g = mid.getContext('2d');
-  const stand = (n, color, peak) => { const c = render(buildPyramid(n, color), { scale: u, yaw: 0, pitch: PITCH_DEG, grain: 0.02, pad: 0 }).canvas; g.drawImage(c, w * peak - c.width / 2, horizon - c.height); };
-  stand(41, '#e4d3a4', 0.25);
-  stand(44, '#e9dab0', 0.73);
-  ridge(g, horizon, u, (i) => 2.5 + 1.5 * Math.sin(i * 0.09 + 3) + 0.8 * Math.sin(i * 0.31), '#ead7a6');
+  ridge(far.getContext('2d'), horizon, u * 1.5, (i) => 9 + 4 * Math.sin(i * 0.11 + 1) + 3 * Math.sin(i * 0.29) + 2 * Math.sin(i * 0.7 + 2), '#7fb5c6');
+  ridge(mid.getContext('2d'), horizon, u, (i) => 6 + 3 * Math.sin(i * 0.07 + 4) + 2 * Math.sin(i * 0.21 + 1) + noise(i, 2, 9), '#a9c9bd');
   return { far, mid };
 }
 
@@ -82,6 +72,14 @@ function fishPic(u) {
   return c;
 }
 
+// The land takes a moment to paint and only changes with the size of the box, so the last one is kept.
+let kept = null;
+function landFor(w, hgt, levels) {
+  const key = w + 'x' + hgt + 'x' + levels;
+  if (!kept || kept.key !== key) kept = { key, scene: buildScene(w, hgt, levels) };
+  return kept.scene;
+}
+
 const copy = (canvas) => { const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height; c.getContext('2d').drawImage(canvas, 0, 0); return c; };
 
 /**
@@ -94,7 +92,7 @@ export function drawLadder(host, people, cfg, opts = {}) {
   const still = !!opts.plain || calm();
   // the land is a little wider than the box, because the camera drifts from side to side
   const spare = opts.plain ? 0 : Math.round((height / UNITS_TALL) * 2.5);
-  const scene = buildScene(width + spare * 2, height, levels);
+  const scene = landFor(width + spare * 2, height, levels);
   const u = scene.scale; // one block of the land, in pixels
   const land = scene.canvas;
   const size = { width: land.width + 'px', height: land.height + 'px' };
@@ -219,7 +217,7 @@ export function drawLadder(host, people, cfg, opts = {}) {
     const back = backdrop(land.width, land.height, u, scene.horizonY);
     const far = depth(lit(back.far, 'back', still), 0.3), mid = depth(lit(back.mid, 'back', still), 0.7);
     Object.assign(far.style, size); Object.assign(mid.style, size);
-    const haze = h('div', { class: 'haze', style: { top: scene.horizonY - 34 * u + 'px', height: 38 * u + 'px' } });
+    const haze = h('div', { class: 'haze', style: { top: scene.horizonY - 12 * u + 'px', height: 16 * u + 'px' } });
     const reeds = [1, -1].map((side) => { const c = papyrus(u, side); c.className = 'reeds sway'; c.style[side > 0 ? 'left' : 'right'] = -2 * u + 'px'; c.style.setProperty('--sway', 4.5 * u + 'px'); return clock(c, 76); });
     const motes = h('div', { class: 'motes', style: { fontSize: u + 'px', '--far': width + 'px' } },
       Array.from({ length: 10 }, (_, i) => clock(h('div', { class: 'mote', style: { top: 30 + noise(i, 1, 5) * 58 + '%', animationDuration: 22 + Math.round(noise(i, 2, 5) * 18) + 's' } }), 22 + Math.round(noise(i, 2, 5) * 18), i * 4.3)));
