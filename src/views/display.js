@@ -22,7 +22,7 @@ export function displayPage(app) {
   const teams = () => app.cfg.teams.filter((t) => board.people.some((p) => p.team === t));
   const here = () => board.people.filter((p) => p.team === team);
   if (!team) team = teams()[0] || app.cfg.teams[0];
-  const view = ladder(host, here(), app.cfg, {});
+  const view = ladder(host, here(), app.cfg, { land: app.params.land });
 
   let spotLook = null;
   const showSpot = () => {

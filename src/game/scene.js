@@ -1,23 +1,19 @@
 // The ladder: a stepped monument with one terrace per rank, seen from the front and a little
 // above. Students stand on the terrace of their rank; a wooden ladder climbs the middle.
 import { Vox, render, noise, camera } from './voxel.js';
-import { mix, tint, buildPalm, buildPyramid } from './models.js';
-import { PROPS, FIRES, BANDS, buildSphinx } from './props.js';
+import { mix, tint } from './models.js';
 
-const PITCH = 28;
-const YAW = -5;     // turned a little, so the right-hand side of every block shows and the ladder looks solid
+const PITCH = 21;    // how far the camera looks down; low, so the walls are tall and the ground lies back
+const YAW = 0;      // straight on. Everything below also works turned a few degrees (try -5), but it read as crooked
 const WALL = 7;     // blocks from one terrace up to the next
 const DEPTH = 6;    // how far back each terrace goes
-const SHOULDER = 13; // how far back a terrace goes where no block stands on it; on screen its back edge then meets the top of the next wall
+const SHOULDER = 18; // how far back a terrace goes where no block stands on it; on screen its back edge then meets the top of the next wall
 const SUN = [0.75, 0.3]; // for each block of height, a shadow reaches this far right and this far back
 const FRONT = 13;   // sand in front of the monument
-const FAR = 126;    // sand behind it. The view looks down, so the ground has to run a long way back to rise behind the ladder
+const FAR = 170;    // sand behind it. The view looks down, so the ground has to run a long way back to rise behind the ladder
 export const PITCH_DEG = PITCH;
 export const YAW_DEG = YAW;
 export const UNITS_TALL = 101; // the whole picture, in screen units, at this pitch
-
-// Carvings for the walls, 5 by 5: ankh, eye, sun, bird, pyramid.
-const GLYPHS = ['01110 01010 11111 00100 00100', '00000 01110 10101 01110 00010', '00100 10101 01110 10101 00100', '01100 11110 01111 00110 00101', '00100 01110 01110 11111 11111'].map((g) => g.split(' '));
 
 /**
  * Build the picture for a box of width x height pixels. There is one block per rank, each set
@@ -26,7 +22,9 @@ const GLYPHS = ['01110 01010 11111 00100 00100', '00000 01110 10101 01110 00010'
  * { left, right, gapLeft, gapRight, centerX, feetY, backY, faceTop, faceBottom }, where the heights
  * are measured at the ladder; `slope` says how they change to either side.
  */
-export function buildScene(width, height, levels) {
+export function buildScene(width, height, levels, land) {
+  const BANDS = land.bands, PROPS = land.props, FIRES = land.fires || {};
+  const GLYPHS = (land.glyphs || []).map((g) => g.split(' '));
   const scale = height / UNITS_TALL;
   const W = Math.max(60, Math.round(width / scale));
   const cx = Math.round(W / 2);
@@ -51,25 +49,25 @@ export function buildScene(width, height, levels) {
   // Sand, then the river along the front. Because the view is turned, the ground is made wider
   // than the picture and the picture is cut out of it (see `bounds` below). The river runs along
   // the foot of the ladder; the far edge of the sand is cut level with the screen instead.
-  const BANK = FRONT - 7, OVER = 44, cam = camera(YAW, PITCH);
+  const BANK = FRONT - 7, OVER = YAW ? 44 : 0, cam = camera(YAW, PITCH);
   const away = (x, z) => -(x - cx) * cam.sa + z * cam.ca; // how far back a spot is, as the camera sees it
   for (let x = -OVER; x < W + OVER; x++) for (let z = -FAR - 26; z < FRONT + 26; z++) {
     if (away(x, z) < -FAR) continue;
     const n = noise(x >> 1, 0, z >> 1);
-    if (z >= BANK) v.set(x, -2, z, noise(x >> 2, 5, z) > 0.8 ? '#7cc4dc' : n > 0.55 ? '#3f97c2' : '#3489b6');
+    if (z >= BANK) v.set(x, -2, z, noise(x >> 2, 5, z) > 0.8 ? land.water[2] : n > 0.55 ? land.water[1] : land.water[0]);
     else {
-      const sand = mix(tint(n > 0.9 ? '#e3c98a' : n < 0.08 ? '#d2b572' : '#dcc07e', shade(x, z, 0)), '#f3e4ba', Math.min(1, Math.max(0, -z) / FAR) * 0.75); // paler with distance
+      const sand = mix(tint(n > 0.9 ? land.ground[1] : n < 0.08 ? land.ground[2] : land.ground[0], shade(x, z, 0)), land.haze, Math.min(1, Math.max(0, -z) / FAR) * 0.75); // paler with distance
       v.set(x, -1, z, sand);
       // low dunes out behind the ladder
       if (z < -DEPTH * (levels + 2) && Math.sin(x * 0.13 + z * 0.05) + Math.sin(z * 0.21 + x * 0.04) + noise(x >> 2, 8, z >> 2) > 1.9) v.set(x, 0, z, tint(sand, 1.03));
       // reeds on the bank, away from the foot of the ladder
-      if (z === BANK - 1 && noise(x, 3, 7) > 0.8 && Math.abs(x - cx) > 12) { const hgt = 1 + Math.floor(noise(x, 4, 7) * 3); v.box(x, -1, BANK, 1, hgt, 1, '#4f9a54'); v.set(x, -1 + hgt, BANK, '#8a6238'); }
+      if (z === BANK - 1 && noise(x, 3, 7) > 0.8 && Math.abs(x - cx) > 12) { const hgt = 1 + Math.floor(noise(x, 4, 7) * 3); v.box(x, -1, BANK, 1, hgt, 1, land.reeds[0]); v.set(x, -1 + hgt, BANK, land.reeds[1]); }
     }
   }
 
   for (let k = 0; k <= levels; k++) {
     const t = k / Math.max(1, levels);
-    const stone = mix('#cfa567', '#f0dca0', t), cap = mix('#e6c88a', '#fff2c4', t);
+    const stone = mix(land.stone[0], land.stone[1], t), cap = mix(land.cap[0], land.cap[1], t);
     const yb = k * WALL, yt = yb + WALL - 1;
     for (let x = x0(k); x < x1(k); x++) {
       for (let y = yb; y <= yt; y++) {
@@ -96,7 +94,7 @@ export function buildScene(width, height, levels) {
     // carvings, away from the ladder
     for (let gx = x0(k) + 3; gx < x1(k) - 7; gx += 9) {
       const pick = noise(gx, k, 91);
-      if (pick > 0.5 || Math.abs(gx + 2 - cx) < 16) continue;
+      if (!GLYPHS.length || pick > 0.5 || Math.abs(gx + 2 - cx) < 16) continue;
       const g = GLYPHS[Math.floor(pick * 2 * GLYPHS.length) % GLYPHS.length];
       g.forEach((line, r) => [...line].forEach((bit, i) => { if (bit === '1') v.set(gx + i, yt - 2 - r, zf(k) - 1, tint(stone, 0.78)); }));
     }
@@ -109,7 +107,7 @@ export function buildScene(width, height, levels) {
   // each rank's scenery stands on the shoulder of the block below it, clear of the students
   const fires = [];
   for (let k = 0; k <= levels; k++) {
-    const pair = PROPS[k % PROPS.length], y = k * WALL, room = k === 0 ? margin : inset;
+    const pair = PROPS[k % PROPS.length] || [], y = k * WALL, room = k === 0 ? margin : inset;
     if (room < 5) continue;
     [0, 1].forEach((side) => {
       if (!pair[side]) return;
@@ -120,14 +118,14 @@ export function buildScene(width, height, levels) {
     });
   }
 
-  // the pyramids and the sphinx from the poster stand on the same ground, far behind
-  const hazy = (c, z) => mix(c, '#f3e4ba', (-z / FAR) * 0.45);
-  v.add(buildPyramid(22, hazy('#d8b874', -66)), -6, 0, -66);
-  v.add(buildPyramid(17, hazy('#dcbd78', -84)), W - 26, 0, -84);
-  v.add(buildPyramid(11, hazy('#dcbd78', -100)), Math.round(W * 0.2), 0, -100);
+  // what stands far behind the ladder is the land's own: pyramids in Egypt, temples in Greece
   const behind = -DEPTH * (levels + 1) - 8; // clear of the back of the ladder's lowest block
-  for (const [x, y, z, c] of buildSphinx().m.values()) v.box(W - 38 + x * 2, y * 2, behind - 4 + z * 2, 2, 2, 2, hazy(c, behind)); // twice the size
-  v.add(buildPalm(1), W - 4, 0, behind - 14); v.add(buildPalm(-1), W - 46, 0, behind + 2);
+  const hazy = (c, z) => mix(c, land.haze, Math.min(1, -z / FAR) * 0.45);
+  land.far({
+    W, FAR, behind, hazy,
+    /** Stand `model` with its left-front corner at (x, 0, z); `times` makes it bigger; colours fade with distance. */
+    put(model, x, z, times = 1) { for (const [mx, my, mz, c] of model.m.values()) v.box(x + mx * times, my * times, z + mz * times, times, times, times, hazy(c, z)); },
+  });
   const palms = [[9, -8, 1], [W - 11, -4, -1], [W - 14, 3, 1]]; // drawn by the board, so they can sway
 
   // cut the picture out: W wide, UNITS_TALL high, with the foot of the ladder in the middle near the bottom
@@ -148,7 +146,7 @@ export function buildScene(width, height, levels) {
     canvas: r.canvas, scale, tiers,
     slope: (far[1] - o[1]) / (far[0] - o[0]), // a line along the ladder's front drops this much for each pixel to the right
     centerX: o[0], top: r.at(cx, (levels + 1) * WALL, zf(levels) - 3), croc: r.at(cx, -1, FRONT - 5),
-    palms: palms.map(([x, z, lean]) => ({ at: r.at(x + 1, 0, z + 1), lean })), fires: fires.map((f) => r.at(f[0], f[1], f[2])),
+    palms: land.tree ? palms.map(([x, z, lean]) => ({ at: r.at(x + 1, 0, z + 1), lean })) : [], fires: fires.map((f) => r.at(f[0], f[1], f[2])),
     bankY: r.at(cx, -1, BANK)[1], riverY: r.at(cx, -1, FRONT - 3)[1], horizonY: r.at(cx, 0, -FAR / cam.ca)[1],
   };
 }

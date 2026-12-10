@@ -16,7 +16,7 @@ function doGet(e) {
   // Only these two page settings are read from the link, and only as plain words.
   const p = (e && e.parameter) || {};
   const clean = (v) => String(v || '').replace(/[^\w .-]/g, '').slice(0, 40);
-  t.params = JSON.stringify({ view: clean(p.view), team: clean(p.team) });
+  t.params = JSON.stringify({ view: clean(p.view), team: clean(p.team), land: clean(p.land) });
   return t.evaluate()
     .setTitle('Ascend the Ladder')
     .setFaviconUrl('https://fonts.gstatic.com/s/e/notoemoji/latest/1fa9c/512.png')

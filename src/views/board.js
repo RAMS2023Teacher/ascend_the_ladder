@@ -5,8 +5,9 @@ import { h, calm } from '../ui.js';
 import { render } from '../game/voxel.js';
 import { noise } from '../game/voxel.js';
 import { buildScene, UNITS_TALL, PITCH_DEG, YAW_DEG } from '../game/scene.js';
-import { characterSprite, buildCroc, buildCrown, buildCloud, buildPalm } from '../game/models.js';
+import { characterSprite, buildCroc, buildCrown, buildCloud } from '../game/models.js';
 import { buildBoat, buildBird } from '../game/props.js';
+import { DAY, landNow, untilNextLand } from '../game/lands/index.js';
 
 const sprites = new Map();
 function spriteFor(look, scale, flip) {
@@ -20,7 +21,6 @@ function spriteFor(look, scale, flip) {
 
 // The display draws the ladder again every time it refreshes. Slow animations take their place
 // from the clock, so a redraw does not send the sun, the boat or the camera back to the start.
-const DAY = 240; // seconds from one sunrise to the next; must match `.dusk`, `.night` and friends in app.css
 const clock = (el, period, shift = 0) => { el.style.animationDelay = -((Date.now() / 1000 + shift) % period).toFixed(2) + 's'; return el; };
 const blank = (w, hgt) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(hgt)); return c; };
 
@@ -43,10 +43,10 @@ function ridge(g, base, step, rise, color) {
 }
 
 /** What is beyond the edge of the sand: two rows of hazy mountains, which move less than the land. */
-function backdrop(w, hgt, u, horizon) {
+function backdrop(w, hgt, u, horizon, land) {
   const far = blank(w, hgt), mid = blank(w, hgt);
-  ridge(far.getContext('2d'), horizon, u * 1.5, (i) => 9 + 4 * Math.sin(i * 0.11 + 1) + 3 * Math.sin(i * 0.29) + 2 * Math.sin(i * 0.7 + 2), '#7fb5c6');
-  ridge(mid.getContext('2d'), horizon, u, (i) => 6 + 3 * Math.sin(i * 0.07 + 4) + 2 * Math.sin(i * 0.21 + 1) + noise(i, 2, 9), '#a9c9bd');
+  ridge(far.getContext('2d'), horizon, u * 1.5, (i) => 9 + 4 * Math.sin(i * 0.11 + 1) + 3 * Math.sin(i * 0.29) + 2 * Math.sin(i * 0.7 + 2), land.hills[0]);
+  ridge(mid.getContext('2d'), horizon, u, (i) => 6 + 3 * Math.sin(i * 0.07 + 4) + 2 * Math.sin(i * 0.21 + 1) + noise(i, 2, 9), land.hills[1]);
   return { far, mid };
 }
 
@@ -74,9 +74,9 @@ function fishPic(u) {
 
 // The land takes a moment to paint and only changes with the size of the box, so the last one is kept.
 let kept = null;
-function landFor(w, hgt, levels) {
-  const key = w + 'x' + hgt + 'x' + levels;
-  if (!kept || kept.key !== key) kept = { key, scene: buildScene(w, hgt, levels) };
+function landFor(w, hgt, levels, land) {
+  const key = w + 'x' + hgt + 'x' + levels + land.id;
+  if (!kept || kept.key !== key) kept = { key, scene: buildScene(w, hgt, levels, land) };
   return kept.scene;
 }
 
@@ -92,7 +92,8 @@ export function drawLadder(host, people, cfg, opts = {}) {
   const still = !!opts.plain || calm();
   // the land is a little wider than the box, because the camera drifts from side to side
   const spare = opts.plain ? 0 : Math.round((height / UNITS_TALL) * 2.5);
-  const scene = landFor(width + spare * 2, height, levels);
+  const land0 = landNow(opts.land);
+  const scene = landFor(width + spare * 2, height, levels, land0);
   const u = scene.scale; // one block of the land, in pixels
   const land = scene.canvas;
   const size = { width: land.width + 'px', height: land.height + 'px' };
@@ -201,7 +202,7 @@ export function drawLadder(host, people, cfg, opts = {}) {
     [[0.2, 0], [0.63, 5], [0.86, 9]].forEach(([left, wait]) => { const f = fishPic(u); f.className = 'fish'; f.style.left = left * land.width + 'px'; f.style.top = scene.bankY + (land.height - scene.bankY) * 0.6 + 'px'; afloat.append(clock(f, 14, wait)); });
     // palms that lean in the wind
     scene.palms.forEach(({ at, lean }, i) => {
-      const r = render(buildPalm(lean), { scale: u, yaw: YAW_DEG, pitch: PITCH_DEG, grain: 0.03 }), foot = r.at(1, 0, 1);
+      const r = render(land0.tree(lean), { scale: u, yaw: YAW_DEG, pitch: PITCH_DEG, grain: 0.03 }), foot = r.at(1, 0, 1);
       r.canvas.className = 'palm';
       Object.assign(r.canvas.style, { left: at[0] - foot[0] + 'px', top: at[1] - foot[1] + 'px', transformOrigin: foot[0] + 'px ' + foot[1] + 'px', animationDelay: -i * 1.7 + 's' });
       layer.append(r.canvas);
@@ -218,15 +219,16 @@ export function drawLadder(host, people, cfg, opts = {}) {
   const world = depth(h('div', { class: 'world', style: size }, lit(land, 'land', still), layer), 1.6);
   if (opts.plain) host.replaceChildren(sky, world);
   else {
-    const back = backdrop(land.width, land.height, u, scene.horizonY);
+    const back = backdrop(land.width, land.height, u, scene.horizonY, land0);
     const far = depth(lit(back.far, 'back', still), 0.3), mid = depth(lit(back.mid, 'back', still), 0.7);
     Object.assign(far.style, size); Object.assign(mid.style, size);
     const haze = h('div', { class: 'haze', style: { top: scene.horizonY - 12 * u + 'px', height: 16 * u + 'px' } });
     const reeds = [1, -1].map((side) => { const c = papyrus(u, side); c.className = 'reeds sway'; c.style[side > 0 ? 'left' : 'right'] = -2 * u + 'px'; c.style.setProperty('--sway', 4.5 * u + 'px'); return clock(c, 76); });
     const motes = h('div', { class: 'motes', style: { fontSize: u + 'px', '--far': width + 'px' } },
       Array.from({ length: 10 }, (_, i) => clock(h('div', { class: 'mote', style: { top: 30 + noise(i, 1, 5) * 58 + '%', animationDuration: 22 + Math.round(noise(i, 2, 5) * 18) + 's' } }), 22 + Math.round(noise(i, 2, 5) * 18), i * 4.3)));
-    host.replaceChildren(sky, far, mid, haze, world, ...reeds, motes);
+    host.replaceChildren(sky, far, mid, haze, world, ...reeds, motes, h('div', { class: 'land-name' }, land0.name));
   }
+  host.style.background = land0.sky || '';
   host.classList.add('scene');
   if (calm()) host.classList.add('calm');
   return { scene, layer };
@@ -234,11 +236,13 @@ export function drawLadder(host, people, cfg, opts = {}) {
 
 /** Draw now and again whenever the box changes size. Returns { update(people), stop() }. */
 export function ladder(host, people, cfg, opts) {
-  let now = people, timer = 0, last = '';
+  let now = people, timer = 0, travel = 0, last = '';
   const go = (extra) => {
     if (!host.isConnected || !host.clientWidth) return;
     last = host.clientWidth + 'x' + host.clientHeight;
     drawLadder(host, now, cfg, Object.assign({}, opts, extra));
+    // at midnight the ladder moves to the next land
+    clearTimeout(travel); travel = setTimeout(go, untilNextLand() + 300);
   };
   const ro = new ResizeObserver(() => {
     if (host.clientWidth + 'x' + host.clientHeight === last) return;
@@ -246,5 +250,5 @@ export function ladder(host, people, cfg, opts) {
   });
   ro.observe(host);
   requestAnimationFrame(() => go());
-  return { update: (p, extra) => { now = p; go(extra); }, stop: () => ro.disconnect() };
+  return { update: (p, extra) => { now = p; go(extra); }, stop: () => { ro.disconnect(); clearTimeout(travel); clearTimeout(timer); } };
 }

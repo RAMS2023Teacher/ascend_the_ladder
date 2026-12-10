@@ -116,6 +116,7 @@ label { display: grid; gap: 4px; font-weight: 700; margin: 10px 0; } label.check
 .sway { animation: sway 38s ease-in-out infinite alternate; }
 @keyframes sway { from { transform: translateX(calc(var(--sway) * -1)); } to { transform: translateX(var(--sway)); } }
 .haze { position: absolute; left: 0; right: 0; background: linear-gradient(rgba(255, 244, 214, 0), rgba(255, 244, 214, .6) 60%, rgba(255, 244, 214, 0)); pointer-events: none; }
+.land-name { position: absolute; right: 12px; bottom: 10px; z-index: 5; padding: .1em .6em .15em; font: 22px var(--title); color: #fff3d6; background: rgba(58, 36, 20, .78); border: 2px solid #3a2414; pointer-events: none; }
 .reeds { position: absolute; bottom: 0; z-index: 2; pointer-events: none; }
 /* The day: 240s (DAY in board.js). Sunset at about 55%, night 66% to 88%, sunrise at the end. */
 .dusk, .night, .sky-dusk, .sky-night, .stars, .fire-night, .moon, .shooting { opacity: 0; pointer-events: none; }

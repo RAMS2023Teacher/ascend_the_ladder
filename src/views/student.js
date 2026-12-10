@@ -137,7 +137,7 @@ export function ladderPage(app) {
     side.replaceChildren(h('div', { class: 'card' }, h('h2', {}, p.name), h('p', { class: 'rank-name' }, app.cfg.ranks[p.rung].name), xpBar(p, app.cfg), satchel(p.items, true)));
   };
   const only = () => app.board.people.filter((p) => p.team === team);
-  const view = ladder(host, only(), app.cfg, { me: app.me && app.me.id, onPick: pick });
+  const view = ladder(host, only(), app.cfg, { me: app.me && app.me.id, onPick: pick, land: app.params.land });
   const tabs = h('div', { class: 'chips' }, teams.map((t) => h('button', { class: 'chip' + (t === team ? ' on' : ''), onclick: (e) => {
     team = t; tabs.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === e.target)); view.update(only());
   } }, t)));
