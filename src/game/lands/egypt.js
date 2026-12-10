@@ -1,6 +1,27 @@
 // Egypt: the land of the paper poster. Every land is one file like this one; see index.js.
-import { buildPalm, buildPyramid } from '../models.js';
-import { PROPS, FIRES, BANDS, buildSphinx } from '../props.js';
+import { buildPalm, buildPyramid, tint } from '../models.js';
+import { PROPS, FIRES, BANDS } from '../props.js';
+import { Vox, noise } from '../voxel.js';
+
+/** The Great Sphinx, lying down and facing the viewer: paws forward, striped headcloth. 16 wide, 17 high, 26 deep. */
+function buildGreatSphinx() {
+  const v = new Vox(), SAND = '#c9a164', BLUE = '#2456a6', GOLD = '#e8b93a';
+  const stone = (f) => (x, y, z) => tint(SAND, f * (0.95 + noise(x, y, z) * 0.1));
+  v.box(3, 0, 0, 10, 6, 17, stone(1));                       // the body, running away from the viewer
+  v.box(2, 0, 0, 12, 7, 6, stone(0.97));                     // haunches
+  v.box(3, 0, 17, 3, 2, 8, stone(1.06)); v.box(10, 0, 17, 3, 2, 8, stone(1.06)); // the two paws
+  v.box(3, 2, 24, 3, 1, 1, stone(0.8)); v.box(10, 2, 24, 3, 1, 1, stone(0.8));
+  v.box(4, 0, 14, 8, 9, 4, stone(1.02));                     // chest
+  // the headcloth: wide behind the face, with flaps down to the shoulders
+  v.box(2, 7, 12, 12, 9, 4, (x, y) => (y % 2 ? BLUE : GOLD));
+  v.box(3, 16, 12, 10, 1, 4, GOLD);
+  v.box(5, 9, 14, 6, 7, 5, stone(1.1));                      // the face
+  v.box(5, 15, 14, 6, 1, 5, GOLD); v.box(7, 15, 19, 2, 2, 1, GOLD); // the band on the brow and its cobra
+  for (const x of [6, 9]) v.set(x, 13, 18, '#2b2018');       // eyes
+  v.box(7, 11, 18, 2, 2, 1, stone(0.9)); v.box(7, 10, 18, 2, 1, 1, stone(0.72)); // nose and mouth
+  v.box(7, 6, 18, 2, 3, 1, (x, y) => (y % 2 ? BLUE : GOLD)); // the beard
+  return v;
+}
 
 export default {
   id: 'egypt',
@@ -33,7 +54,7 @@ export default {
   far(g) {
     g.put(buildPyramid(22, '#d8b874'), 0, -80);
     g.put(buildPyramid(11, '#dcbd78'), Math.round(g.W * 0.2), -135);
-    g.put(buildSphinx(), g.W - 31, -135, 3); // out in the open on the right, where the ladder does not hide it
+    g.put(buildGreatSphinx(), g.W - 33, -128, 2); // out in the open on the right, where the ladder does not hide it
     g.put(buildPalm(1), g.W - 4, g.behind - 14); g.put(buildPalm(-1), g.W - 46, g.behind + 2);
   },
 };

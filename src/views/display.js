@@ -42,7 +42,7 @@ export function displayPage(app) {
     if (pin) pin.classList.add('lit');
   };
   const showNews = () => {
-    const list = board.recent.filter((r) => r.team === team).slice(0, 5);
+    const list = board.recent.filter((r) => r.team === team).slice(0, 3);
     news.hidden = !list.length;
     news.replaceChildren(h('div', { class: 'spot-label' }, 'Latest adventures'), ...list.map((r) => {
       const q = questOf(r.quest);
