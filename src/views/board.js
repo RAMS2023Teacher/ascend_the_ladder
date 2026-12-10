@@ -3,8 +3,9 @@
 // over it, so they stay sharp and are never hidden behind a block.
 import { h, calm } from '../ui.js';
 import { render } from '../game/voxel.js';
-import { buildScene } from '../game/scene.js';
-import { characterSprite, buildCroc, buildCrown, buildCloud } from '../game/models.js';
+import { noise } from '../game/voxel.js';
+import { buildScene, UNITS_TALL, PITCH_DEG } from '../game/scene.js';
+import { characterSprite, buildCroc, buildCrown, buildCloud, buildPalm, buildPyramid } from '../game/models.js';
 import { buildBoat, buildBird } from '../game/props.js';
 
 const sprites = new Map();
@@ -16,6 +17,71 @@ function spriteFor(look, scale, flip) {
   }
   return sprites.get(key);
 }
+
+// The display draws the ladder again every time it refreshes. Slow animations take their place
+// from the clock, so a redraw does not send the sun, the boat or the camera back to the start.
+const DAY = 240; // seconds from one sunrise to the next; must match `.dusk`, `.night` and friends in app.css
+const clock = (el, period, shift = 0) => { el.style.animationDelay = -((Date.now() / 1000 + shift) % period).toFixed(2) + 's'; return el; };
+const blank = (w, hgt) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(hgt)); return c; };
+
+/** The same picture in another light: every painted pixel multiplied by `color`. */
+function inLight(canvas, color, cls) {
+  const c = blank(canvas.width, canvas.height), g = c.getContext('2d');
+  g.drawImage(canvas, 0, 0);
+  g.globalCompositeOperation = 'multiply'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'destination-in'; g.drawImage(canvas, 0, 0);
+  c.className = cls;
+  return clock(c, DAY);
+}
+/** A picture with its sunset and night versions laid over it; they fade in and out with the day. */
+const lit = (canvas, cls, plain) => h('div', { class: cls }, canvas, plain ? null : inLight(canvas, '#ffb489', 'dusk'), plain ? null : inLight(canvas, '#6878bd', 'night'));
+
+/** A row of blocky hills: one column per `step` pixels, heights (in steps) from `rise(i)`. */
+function ridge(g, base, step, rise, color) {
+  g.fillStyle = color;
+  for (let i = 0, x = 0; x < g.canvas.width; i++, x += step) { const up = Math.max(1, Math.round(rise(i))) * step; g.fillRect(x, base - up, step + 1, up + step * 6); }
+}
+
+/**
+ * What is far away, as two pictures that move less than the land: hazy mountains, then two great
+ * pyramids. The ladder fills most of the screen, so these are tall enough to show beside its top.
+ */
+function backdrop(w, hgt, u, horizon) {
+  const far = blank(w, hgt), mid = blank(w, hgt);
+  let g = far.getContext('2d');
+  const side = (x) => Math.min(1, Math.abs(x / w - 0.5) * 2.4); // higher towards the edges, low behind the crown
+  ridge(g, horizon, u * 1.5, (i) => 20 + 26 * side(i * u * 1.5) + 4 * Math.sin(i * 0.11 + 1) + 3 * Math.sin(i * 0.29) + 2 * Math.sin(i * 0.7 + 2), '#7fb5c6');
+  ridge(g, horizon, u, (i) => 20 + 18 * side(i * u) + 4 * Math.sin(i * 0.07 + 4) + 3 * Math.sin(i * 0.21 + 1) + noise(i, 2, 9), '#a6cbc3');
+  g = mid.getContext('2d');
+  const stand = (n, color, peak) => { const c = render(buildPyramid(n, color), { scale: u, yaw: 0, pitch: PITCH_DEG, grain: 0.02, pad: 0 }).canvas; g.drawImage(c, w * peak - c.width / 2, horizon - c.height); };
+  stand(41, '#e4d3a4', 0.25);
+  stand(44, '#e9dab0', 0.73);
+  ridge(g, horizon, u, (i) => 2.5 + 1.5 * Math.sin(i * 0.09 + 3) + 0.8 * Math.sin(i * 0.31), '#ead7a6');
+  return { far, mid };
+}
+
+/** Papyrus close to the camera, for a bottom corner. `side` is 1 on the left, -1 on the right. */
+function papyrus(u, side) {
+  const q = u * 0.9, cols = 11, c = blank(cols * q, 15 * q), g = c.getContext('2d');
+  for (let i = 0; i < cols; i++) {
+    const edge = side > 0 ? i : cols - 1 - i; // 0 at the edge of the screen
+    if (noise(edge, 7, side + 3) < 0.25) continue;
+    const tall = Math.max(2, Math.round(13 - edge * 1.1 - noise(edge, 8, side + 3) * 4));
+    const x = i * q, top = c.height - tall * q;
+    g.fillStyle = edge % 2 ? '#1f5a3c' : '#2a6d47'; g.fillRect(x + q * 0.25, top, q * 0.5, tall * q);
+    g.fillStyle = '#3d8a55'; g.fillRect(x - q * 0.5, top - q, q * 2, q); g.fillRect(x, top - q * 2, q, q);
+    g.fillStyle = '#c9a544'; g.fillRect(x - q * 0.5, top - q * 2, q * 0.5, q); g.fillRect(x + q, top - q * 2, q * 0.5, q);
+  }
+  return c;
+}
+
+const FISH = ['.xxx.x', 'xxoxxx', '.xxx.x'];
+function fishPic(u) {
+  const q = Math.max(2, Math.round(u * 0.4)), c = blank(6 * q, 3 * q), g = c.getContext('2d');
+  FISH.forEach((row, y) => [...row].forEach((ch, x) => { if (ch !== '.') { g.fillStyle = ch === 'o' ? '#2b2018' : '#f2913a'; g.fillRect(x * q, y * q, q, q); } }));
+  return c;
+}
+
 const copy = (canvas) => { const c = document.createElement('canvas'); c.width = canvas.width; c.height = canvas.height; c.getContext('2d').drawImage(canvas, 0, 0); return c; };
 
 /**
@@ -25,20 +91,30 @@ const copy = (canvas) => { const c = document.createElement('canvas'); c.width =
 export function drawLadder(host, people, cfg, opts = {}) {
   const width = host.clientWidth, height = host.clientHeight;
   const levels = cfg.ranks.length - 1;
-  const scene = buildScene(width, height, levels);
+  const still = !!opts.plain || calm();
+  // the land is a little wider than the box, because the camera drifts from side to side
+  const spare = opts.plain ? 0 : Math.round((height / UNITS_TALL) * 2.5);
+  const scene = buildScene(width + spare * 2, height, levels);
   const u = scene.scale; // one block of the land, in pixels
   const land = scene.canvas;
-  land.className = 'land';
-  const layer = h('div', { class: 'layer', style: { width: land.width + 'px', height: land.height + 'px' } });
+  const size = { width: land.width + 'px', height: land.height + 'px' };
+  const layer = h('div', { class: 'layer', style: Object.assign({ fontSize: u + 'px' }, size) });
   const sky = h('div', { class: 'sky' });
+  // Things move by how near they are: the mountains least, the land more, the reeds in front most.
+  const depth = (el, blocks) => { el.style.setProperty('--sway', blocks * u + 'px'); el.style.left = (width - land.width) / 2 + 'px'; el.classList.add('sway'); return clock(el, 76); };
 
   // clouds and sun
   if (!opts.plain) {
-    sky.append(h('div', { class: 'sun', style: { width: 7 * u + 'px', height: 7 * u + 'px', left: '66%', top: '4%' } }));
+    const stars = blank(width, height * 0.7), sg = stars.getContext('2d');
+    for (let i = 0; i < 110; i++) { const big = noise(i, 3, 1) > 0.85 ? 3 : 2; sg.fillStyle = noise(i, 4, 1) > 0.7 ? '#fff3c4' : '#ffffff'; sg.globalAlpha = 0.5 + noise(i, 5, 1) * 0.5; sg.fillRect(Math.round(noise(i, 1, 1) * width), Math.round(noise(i, 2, 1) ** 1.6 * stars.height), big, big); }
+    stars.className = 'stars';
+    const orb = { width: 7 * u + 'px', height: 7 * u + 'px', left: '66%', top: '4%', '--drop': height * 0.75 + 'px' };
+    sky.append(clock(h('div', { class: 'sky-dusk' }), DAY), clock(h('div', { class: 'sky-night' }), DAY), clock(stars, DAY),
+      clock(h('div', { class: 'shooting', style: { fontSize: u + 'px' } }), DAY),
+      clock(h('div', { class: 'sun', style: orb }), DAY), clock(h('div', { class: 'moon', style: Object.assign({}, orb, { left: '30%', top: '7%', width: 5 * u + 'px', height: 5 * u + 'px' }) }), DAY));
     [[8, 14, 5], [70, 6, 9], [42, 20, 4], [88, 26, 6]].forEach(([left, top, size], i) => {
       const c = render(buildCloud(10 + size), { scale: u * 0.8, yaw: 0, pitch: 28, grain: 0 }).canvas;
-      c.className = 'cloud'; c.style.left = left + '%'; c.style.top = top + '%'; c.style.animationDelay = -i * 17 + 's';
-      sky.append(c);
+      c.className = 'cloud'; c.style.left = left + '%'; c.style.top = top + '%'; sky.append(clock(c, 180, i * 17));
     });
   }
 
@@ -72,7 +148,8 @@ export function drawLadder(host, people, cfg, opts = {}) {
         const back = slot < cw && k % 2 === 1;
         const sp = spriteFor(p.look, cs, s === 1);
         const pic = copy(sp.canvas);
-        pic.className = 'pin-pic';
+        pic.className = 'pin-pic i' + ((k * 7 + L * 3 + s) % 5); // some bob, some hop, some look round, some shuffle
+        pic.style.transformOrigin = sp.feet[0] + 'px ' + sp.feet[1] + 'px';
         pic.style.left = -sp.feet[0] + 'px'; pic.style.top = -sp.feet[1] + 'px';
         const lift = sp.feet[1] + (twoLines && k % 2 === 1 ? font * 1.25 : 0) + 2;
         const pin = h('div', { class: 'pin' + (p.id === opts.me ? ' me' : '') + (opts.hop && opts.hop.includes(p.id) ? ' hop' : ''), 'data-id': p.id,
@@ -100,18 +177,54 @@ export function drawLadder(host, people, cfg, opts = {}) {
   // life: a boat on the river, birds, firelight, and light behind the crown
   if (!opts.plain) {
     const boat = render(buildBoat(), { scale: u * 0.7, yaw: -18, pitch: 24, grain: 0.05 }).canvas;
-    boat.className = 'boat'; boat.style.top = scene.riverY - boat.height * 0.86 + 'px';
-    layer.append(boat);
+    boat.className = 'boat';
+    layer.append(clock(h('div', { class: 'boat-way', style: { top: scene.riverY - boat.height * 0.86 + 'px' } }, boat), 95));
     [[9, 0], [13, 4], [17, 9]].forEach(([top, delay], i) => {
       const b = render(buildBird(), { scale: u * 0.45, yaw: 0, pitch: 10, grain: 0 }).canvas;
-      b.className = 'bird'; b.style.top = top + '%'; b.style.animationDelay = -delay - i * 0.3 + 's, ' + -i * 0.2 + 's';
-      sky.append(b);
+      b.className = 'bird'; b.style.top = top + '%';
+      sky.append(clock(b, 48, delay + i * 0.3));
     });
-    scene.fires.forEach(([x, y], i) => layer.append(h('div', { class: 'fire', style: { left: x + 'px', top: y + 'px', width: 5 * u + 'px', height: 5 * u + 'px', animationDelay: -i * 0.37 + 's' } })));
+    scene.fires.forEach(([x, y], i) => {
+      const at = { left: x + 'px', top: y + 'px' };
+      layer.append(h('div', { class: 'fire', style: Object.assign({ width: 5 * u + 'px', height: 5 * u + 'px', animationDelay: -i * 0.37 + 's' }, at) }),
+        clock(h('div', { class: 'fire-night', style: Object.assign({ width: 16 * u + 'px', height: 16 * u + 'px' }, at) }), DAY),
+        ...[0, 1, 2].map((n) => h('div', { class: 'smoke', style: Object.assign({ animationDelay: -(n * 1.5 + i * 0.4) + 's' }, at) })));
+    });
+    // the river glints and runs, and now and then a fish jumps
+    const riverTall = land.height - scene.bankY, tileW = Math.round(60 * u);
+    const tile = blank(tileW, riverTall), tg = tile.getContext('2d');
+    for (let i = 0; i < 46; i++) { tg.fillStyle = 'rgba(255,255,255,' + (0.18 + noise(i, 6, 2) * 0.3) + ')'; tg.fillRect(Math.round(noise(i, 1, 2) * (tileW - 5 * u)), Math.round((0.12 + noise(i, 2, 2) * 0.8) * riverTall), Math.round((1.5 + noise(i, 3, 2) * 3) * u), Math.max(2, Math.round(u * 0.3))); }
+    layer.append(h('div', { class: 'river', style: { top: scene.bankY + 'px', height: riverTall + 'px' } },
+      h('div', { class: 'glint', style: { width: land.width + tileW + 'px', backgroundImage: 'url(' + tile.toDataURL() + ')', '--run': -tileW + 'px' } })));
+    [[0.2, 0], [0.63, 5], [0.86, 9]].forEach(([left, wait]) => { const f = fishPic(u); f.className = 'fish'; f.style.left = left * land.width + 'px'; f.style.top = scene.bankY + riverTall * 0.5 + 'px'; layer.append(clock(f, 14, wait)); });
+    // palms that lean in the wind
+    scene.palms.forEach(({ at, lean }, i) => {
+      const r = render(buildPalm(lean), { scale: u, yaw: 0, pitch: PITCH_DEG, grain: 0.03 }), foot = r.at(1, 0, 1);
+      r.canvas.className = 'palm';
+      Object.assign(r.canvas.style, { left: at[0] - foot[0] + 'px', top: at[1] - foot[1] + 'px', transformOrigin: foot[0] + 'px ' + foot[1] + 'px', animationDelay: -i * 1.7 + 's' });
+      layer.append(r.canvas);
+    });
+    // a falcon circling the top
+    const falcon = render(buildBird(), { scale: u * 0.6, yaw: 0, pitch: 10, grain: 0 }).canvas;
+    falcon.className = 'falcon';
+    layer.append(h('div', { class: 'circle-x', style: { left: scene.centerX + 'px', top: scene.topY - 9 * u + 'px' } }, h('div', { class: 'circle-y' }, falcon)));
+    // sparkles on the crown
+    [[-5, -1], [4.5, -3], [-2.5, -7], [3, -8], [0, -4.5], [6, -6.5]].forEach(([dx, dy], i) => layer.append(h('div', { class: 'twinkle', style: { left: scene.centerX + dx * u + 'px', top: scene.topY - 3 * u + dy * u + 'px', animationDelay: -i * 0.45 + 's' } })));
     layer.append(h('div', { class: 'rays', style: { left: scene.centerX + 'px', top: scene.topY - 6 * u + 'px', width: 34 * u + 'px', height: 34 * u + 'px' } }));
   }
 
-  host.replaceChildren(sky, land, layer);
+  const world = depth(h('div', { class: 'world', style: size }, lit(land, 'land', still), layer), 1.6);
+  if (opts.plain) host.replaceChildren(sky, world);
+  else {
+    const back = backdrop(land.width, land.height, u, scene.horizonY);
+    const far = depth(lit(back.far, 'back', still), 0.3), mid = depth(lit(back.mid, 'back', still), 0.7);
+    Object.assign(far.style, size); Object.assign(mid.style, size);
+    const haze = h('div', { class: 'haze', style: { top: scene.horizonY - 34 * u + 'px', height: 38 * u + 'px' } });
+    const reeds = [1, -1].map((side) => { const c = papyrus(u, side); c.className = 'reeds sway'; c.style[side > 0 ? 'left' : 'right'] = -2 * u + 'px'; c.style.setProperty('--sway', 4.5 * u + 'px'); return clock(c, 76); });
+    const motes = h('div', { class: 'motes', style: { fontSize: u + 'px', '--far': width + 'px' } },
+      Array.from({ length: 10 }, (_, i) => clock(h('div', { class: 'mote', style: { top: 30 + noise(i, 1, 5) * 58 + '%', animationDuration: 22 + Math.round(noise(i, 2, 5) * 18) + 's' } }), 22 + Math.round(noise(i, 2, 5) * 18), i * 4.3)));
+    host.replaceChildren(sky, far, mid, haze, world, ...reeds, motes);
+  }
   host.classList.add('scene');
   if (calm()) host.classList.add('calm');
   return { scene, layer };

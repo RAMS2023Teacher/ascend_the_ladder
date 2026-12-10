@@ -94,7 +94,43 @@ label { display: grid; gap: 4px; font-weight: 700; margin: 10px 0; } label.check
 .sun { position: absolute; background: #fff3b0; box-shadow: 0 0 0 6px rgba(255, 243, 176, .45), 0 0 60px 20px rgba(255, 240, 170, .6); }
 .cloud { position: absolute; opacity: .92; animation: drift 90s linear infinite alternate; }
 @keyframes drift { from { transform: translateX(-40px); } to { transform: translateX(60px); } }
-.land, .layer { position: absolute; left: 0; bottom: 0; }
+.world, .back { position: absolute; bottom: 0; } .land, .layer { position: absolute; left: 0; top: 0; } .land canvas, .back canvas { position: absolute; left: 0; top: 0; }
+/* Depth: every layer drifts with the same slow camera, by --sway. Near things have a bigger --sway. */
+.sway { animation: sway 38s ease-in-out infinite alternate; }
+@keyframes sway { from { transform: translateX(calc(var(--sway) * -1)); } to { transform: translateX(var(--sway)); } }
+.haze { position: absolute; left: 0; right: 0; background: linear-gradient(rgba(255, 244, 214, 0), rgba(255, 244, 214, .6) 60%, rgba(255, 244, 214, 0)); pointer-events: none; }
+.reeds { position: absolute; bottom: 0; z-index: 2; pointer-events: none; }
+/* The day: 240s (DAY in board.js). Sunset at about 55%, night 66% to 88%, sunrise at the end. */
+.dusk, .night, .sky-dusk, .sky-night, .stars, .fire-night, .moon, .shooting { opacity: 0; pointer-events: none; }
+.dusk, .sky-dusk { animation: dusk 240s linear infinite; } .night, .sky-night, .stars, .fire-night { animation: night 240s linear infinite; }
+@keyframes dusk { 0%, 48% { opacity: 0; } 58% { opacity: 1; } 68%, 87% { opacity: 0; } 93% { opacity: .85; } 100% { opacity: 0; } }
+@keyframes night { 0%, 56% { opacity: 0; } 67%, 86% { opacity: 1; } 95%, 100% { opacity: 0; } }
+.sky-dusk, .sky-night { position: absolute; inset: 0; } .sky-dusk { background: linear-gradient(#3f4f8c 0%, #b9618e 34%, #f29a5c 60%, #f6cf8e 100%); } .sky-night { background: linear-gradient(#0a1030 0%, #18244f 50%, #33426f 100%); }
+.stars { position: absolute; left: 0; top: 0; }
+.sun { animation: sunpath 240s linear infinite; } @keyframes sunpath { 0%, 46% { transform: translateY(0); } 62%, 88% { transform: translateY(var(--drop)); } 100% { transform: translateY(0); } }
+.moon { position: absolute; background: #eef1ff; box-shadow: 0 0 0 4px rgba(238, 241, 255, .3), 0 0 40px 10px rgba(200, 210, 255, .5); animation: moonpath 240s linear infinite; }
+@keyframes moonpath { 0%, 58% { opacity: 0; transform: translateY(var(--drop)); } 60% { opacity: 1; transform: translateY(var(--drop)); } 70%, 84% { opacity: 1; transform: translateY(0); } 93% { opacity: 1; transform: translateY(var(--drop)); } 94%, 100% { opacity: 0; transform: translateY(var(--drop)); } }
+.shooting { position: absolute; left: 12%; top: 8%; width: 5em; height: .35em; background: linear-gradient(90deg, rgba(255, 255, 255, 0), #fff); animation: shoot 240s linear infinite; }
+@keyframes shoot { 0%, 75.9% { opacity: 0; transform: rotate(18deg) translateX(0); } 76% { opacity: 1; transform: rotate(18deg) translateX(0); } 76.7% { opacity: 0; transform: rotate(18deg) translateX(40em); } 100% { opacity: 0; transform: rotate(18deg) translateX(40em); } }
+.fire-night { position: absolute; margin: 0; translate: -50% -50%; border-radius: 50%; background: radial-gradient(rgba(255, 180, 80, .5), rgba(255, 150, 50, 0) 68%); z-index: 6; }
+.smoke { position: absolute; width: 1em; height: 1em; background: rgba(110, 104, 98, .55); z-index: 6; pointer-events: none; animation: puff 4.5s linear infinite; }
+@keyframes puff { from { transform: translate(-50%, -100%) scale(.5); opacity: .7; } to { transform: translate(120%, -1000%) scale(1.9); opacity: 0; } }
+.river { position: absolute; left: 0; right: 0; overflow: hidden; z-index: 1; pointer-events: none; } .glint { position: absolute; left: 0; top: 0; bottom: 0; animation: run 16s linear infinite; }
+@keyframes run { to { transform: translateX(var(--run)); } }
+.fish { position: absolute; z-index: 141; opacity: 0; animation: leap 14s linear infinite; }
+@keyframes leap { 0% { opacity: 0; transform: translate(0, 0) rotate(-50deg); } .5% { opacity: 1; transform: translate(0, 0) rotate(-50deg); } 3% { opacity: 1; transform: translate(2em, -4.5em) rotate(0deg); } 6% { opacity: 1; transform: translate(4em, 0) rotate(50deg); } 6.5%, 100% { opacity: 0; transform: translate(4em, 0) rotate(50deg); } }
+.palm { position: absolute; z-index: 4; animation: lean 5.5s ease-in-out infinite alternate; } @keyframes lean { from { transform: rotate(-1.6deg); } to { transform: rotate(2.2deg); } }
+.twinkle { position: absolute; width: .7em; height: .7em; background: #fff8cf; box-shadow: 0 0 .6em .15em rgba(255, 240, 150, .9); z-index: 301; pointer-events: none; animation: twinkle 2.7s ease-in-out infinite; }
+@keyframes twinkle { 0%, 100% { transform: translate(-50%, -50%) rotate(45deg) scale(0); } 50% { transform: translate(-50%, -50%) rotate(45deg) scale(1); } }
+.circle-x, .circle-y { position: absolute; width: 0; height: 0; } .circle-x { z-index: 302; animation: circle-x 7s ease-in-out infinite alternate; } .circle-y { animation: circle-y 7s ease-in-out infinite alternate; animation-delay: -3.5s; }
+@keyframes circle-x { from { transform: translateX(-15em); } to { transform: translateX(15em); } } @keyframes circle-y { from { transform: translateY(-2.5em); } to { transform: translateY(2.5em); } }
+.falcon { position: absolute; left: -1.5em; top: 0; animation: flap 1s ease-in-out infinite; }
+.motes { position: absolute; inset: 0; pointer-events: none; z-index: 3; } .mote { position: absolute; left: 0; width: .35em; height: .35em; background: rgba(255, 246, 210, .75); animation: blow linear infinite; }
+@keyframes blow { from { transform: translate(-2em, 0); } to { transform: translate(var(--far), -7em); } }
+.pin-pic.i2 { animation: idle-hop 11s ease-in-out infinite; animation-delay: var(--d); } .pin-pic.i3 { animation: idle-turn 13s ease-in-out infinite; animation-delay: var(--d); } .pin-pic.i4 { animation: idle-shuffle 9s ease-in-out infinite; animation-delay: var(--d); }
+@keyframes idle-hop { 0%, 24%, 48%, 78%, 86%, 94%, 100% { transform: translateY(0); } 12%, 36%, 62% { transform: translateY(-2px); } 82%, 90% { transform: translateY(-16%); } }
+@keyframes idle-turn { 0%, 30%, 57% { transform: scaleX(1); } 15%, 45% { transform: scaleX(1) translateY(-2px); } 59%, 76% { transform: scaleX(-1); } 68% { transform: scaleX(-1) translateY(-2px); } 78%, 100% { transform: scaleX(1); } }
+@keyframes idle-shuffle { 0%, 28%, 56%, 100% { transform: translate(0, 0); } 14%, 42% { transform: translate(0, -2px); } 64% { transform: translate(-.6em, 0); } 70% { transform: translate(-.6em, -3px); } 78% { transform: translate(.6em, 0); } 84% { transform: translate(.6em, -3px); } 92% { transform: translate(0, 0); } }
 .plank { position: absolute; transform: translate(-50%, -50%); background: linear-gradient(#a8703c, #8c5628); border: 3px solid #4a2a10; box-shadow: 0 3px 0 rgba(0, 0, 0, .3); color: #fff3d6; font-family: var(--title); line-height: .95; text-align: center; padding: .12em .3em .16em; z-index: 5; display: flex; justify-content: center; align-items: baseline; gap: .5em; white-space: nowrap; text-transform: uppercase; letter-spacing: .04em; text-shadow: 0 2px 0 #4a2a10; }
 .plank.top { background: linear-gradient(#f0c85a, #d19a22); color: #3a2414; text-shadow: none; }
 .plank-xp { font-size: .62em; opacity: .9; }
@@ -116,8 +152,8 @@ label { display: grid; gap: 4px; font-weight: 700; margin: 10px 0; } label.check
 .calm .croc-pic.b { opacity: 0; }
 .crown { z-index: 300; } .crown canvas { animation: float 3.4s ease-in-out infinite; filter: drop-shadow(0 0 12px rgba(255, 230, 120, .95)); }
 @keyframes float { 50% { transform: translateY(-8px); } }
-.boat { position: absolute; z-index: 140; animation: sail 95s linear infinite; animation-delay: -22s; }
-@keyframes sail { from { left: -12%; } to { left: 106%; } }
+.boat-way { position: absolute; left: 0; width: 100%; z-index: 140; animation: sail 95s linear infinite; } .boat { display: block; animation: rock 3.2s ease-in-out infinite alternate; transform-origin: 50% 90%; }
+@keyframes sail { from { transform: translateX(-12%); } to { transform: translateX(106%); } } @keyframes rock { from { transform: rotate(-2.5deg); } to { transform: rotate(2.5deg) translateY(-2px); } }
 .bird { position: absolute; opacity: .75; animation: fly 48s linear infinite, flap 1.2s ease-in-out infinite; }
 @keyframes fly { from { left: -6%; } to { left: 106%; } }
 @keyframes flap { 50% { transform: translateY(-5px) scaleY(.7); } }
@@ -125,7 +161,7 @@ label { display: grid; gap: 4px; font-weight: 700; margin: 10px 0; } label.check
 @keyframes flicker { from { opacity: .55; transform: translate(-50%, -50%) scale(.85); } to { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } }
 .rays { position: absolute; border-radius: 50%; z-index: 2; pointer-events: none; background: repeating-conic-gradient(rgba(255, 236, 150, .5) 0 9deg, rgba(255, 236, 150, 0) 9deg 22deg); -webkit-mask-image: radial-gradient(#000 12%, transparent 68%); mask-image: radial-gradient(#000 12%, transparent 68%); transform: translate(-50%, -50%); animation: spin 70s linear infinite; }
 @keyframes spin { to { transform: translate(-50%, -50%) rotate(360deg); } }
-.calm .boat { left: 14%; } .calm .bird { left: 20%; }
+.calm .boat-way { transform: translateX(14%); } .calm .bird { left: 20%; } .calm .smoke, .calm .fish, .calm .twinkle, .calm .mote, .calm .circle-x { display: none; }
 .calm *, .calm { animation: none !important; }
 
 /* The wall display ---------------------------------------------------------------------------- */

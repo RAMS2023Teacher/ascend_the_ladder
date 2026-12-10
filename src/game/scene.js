@@ -1,14 +1,15 @@
 // The ladder: a stepped monument with one terrace per rank, seen from the front and a little
 // above. Students stand on the terrace of their rank; a wooden ladder climbs the middle.
 import { Vox, render, noise } from './voxel.js';
-import { mix, tint, buildPalm, buildPyramid, buildStones } from './models.js';
+import { mix, tint } from './models.js';
 import { PROPS, FIRES, BANDS, buildSphinx } from './props.js';
 
 const PITCH = 28;
 const WALL = 7;     // blocks from one terrace up to the next
 const DEPTH = 6;    // how far back each terrace goes
 const FRONT = 13;   // sand in front of the monument
-const FAR = 46;     // sand behind it, to the horizon
+const FAR = 30;     // sand behind it; the far dunes and pyramids are separate pictures behind this one
+export const PITCH_DEG = PITCH;
 export const UNITS_TALL = 101; // the whole picture, in screen units, at this pitch
 
 // Carvings for the walls, 5 by 5: ankh, eye, sun, bird, pyramid.
@@ -32,7 +33,7 @@ export function buildScene(width, height, levels) {
   for (let x = 0; x < W; x++) for (let z = -FAR; z < FRONT; z++) {
     const n = noise(x >> 1, 0, z >> 1);
     if (z >= BANK) v.set(x, -2, z, noise(x >> 2, 5, z) > 0.8 ? '#7cc4dc' : n > 0.55 ? '#3f97c2' : '#3489b6');
-    else v.set(x, -1, z, n > 0.9 ? '#e3c98a' : n < 0.08 ? '#d2b572' : '#dcc07e');
+    else v.set(x, -1, z, mix(n > 0.9 ? '#e3c98a' : n < 0.08 ? '#d2b572' : '#dcc07e', '#f0deb0', Math.min(1, Math.max(0, -z) / FAR) * 0.7)); // paler with distance
   }
   for (let x = 0; x < W; x++) {
     v.box(x, -3, FRONT - 1, 1, 1, 1, '#2a6f96');
@@ -60,7 +61,8 @@ export function buildScene(width, height, levels) {
       // the terrace: as deep as the next block's front where one stands on it, else to the back
       const under = k < levels && x >= x0(k + 1) && x < x1(k + 1);
       const back = under ? zf(k + 1) : zf(levels) - DEPTH;
-      for (let z = back - 1; z < zf(k) - 1; z++) v.set(x, yt, z, tint(cap, 0.97 + noise(x, k, z) * 0.06));
+      // the wall above throws a little shade on the terrace at its foot
+      for (let z = back - 1; z < zf(k) - 1; z++) v.set(x, yt, z, tint(cap, (0.97 + noise(x, k, z) * 0.06) * (under && z === back ? 0.8 : under && z === back + 1 ? 0.91 : 1)));
     }
     // carvings, away from the ladder
     for (let gx = x0(k) + 3; gx < x1(k) - 7; gx += 9) {
@@ -89,14 +91,9 @@ export function buildScene(width, height, levels) {
     });
   }
 
-  // things from the poster, out on the sand
-  v.add(buildPyramid(14, '#d8b874'), 0, 0, -40);
-  v.add(buildPyramid(10, '#e0c07a'), W - 20, 0, -44);
-  v.add(buildStones(), W - 27, 0, -30);
-  v.add(buildSphinx(), 0, 0, 1);
-  v.add(buildPalm(1), 7, 0, -8);
-  v.add(buildPalm(-1), W - 9, 0, -4);
-  v.add(buildPalm(1), W - 12, 0, 3);
+  // the sphinx from the poster, out on the sand
+  v.add(buildSphinx(), 2, 0, 1);
+  const palms = [[9, -8, 1], [W - 11, -4, -1], [W - 14, 3, 1]]; // drawn by the board, so they can sway
 
   const r = render(v, { scale, yaw: 0, pitch: PITCH, grain: 0.03, pad: 0 });
   const tiers = [];
@@ -109,5 +106,5 @@ export function buildScene(width, height, levels) {
       faceTop: r.at(0, y + WALL, zf(k))[1], faceBottom: r.at(0, y, zf(k))[1],
     });
   }
-  return { canvas: r.canvas, scale, tiers, fires: fires.map((f) => r.at(f[0], f[1], f[2])), riverY: r.at(0, -1, FRONT - 3)[1], centerX: r.at(cx, 0, 0)[0], topY: r.at(0, (levels + 1) * WALL, zf(levels) - 3)[1], frontY: r.at(0, -1, FRONT - 5)[1] };
+  return { canvas: r.canvas, scale, tiers, palms: palms.map(([x, z, lean]) => ({ at: r.at(x + 1, 0, z + 1), lean })), bankY: r.at(0, -1, BANK)[1], horizonY: r.at(0, 0, -FAR)[1], fires: fires.map((f) => r.at(f[0], f[1], f[2])), riverY: r.at(0, -1, FRONT - 3)[1], centerX: r.at(cx, 0, 0)[0], topY: r.at(0, (levels + 1) * WALL, zf(levels) - 3)[1], frontY: r.at(0, -1, FRONT - 5)[1] };
 }
