@@ -1,5 +1,5 @@
 // The teacher's pages: answer requests, look after the roster, set the game up.
-import { h, modal, closeModal, toast, busy, ago } from '../ui.js';
+import { h, modal, closeModal, toast, busy, ago, loading } from '../ui.js';
 import { QUESTS } from '../shared/content.js';
 import { questOf } from './parts.js';
 import { itemPic } from '../game/items.js';
@@ -124,7 +124,7 @@ export function teacherPage(app) {
         h('button', { class: 'btn', onclick: () => { app.demo.reset(); location.reload(); } }, 'Start the demo over')) : null);
   };
 
-  box.append(h('p', { class: 'boot' }, 'Opening the record room…'));
+  box.append(loading('Opening the record room'));
   load().catch((e) => box.replaceChildren(h('div', { class: 'card' }, h('h2', {}, 'Could not load'), h('p', {}, e.message))));
   return box;
 }

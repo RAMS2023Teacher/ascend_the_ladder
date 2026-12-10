@@ -7,6 +7,8 @@ import { PROPS, FIRES, BANDS, buildSphinx } from './props.js';
 const PITCH = 28;
 const WALL = 7;     // blocks from one terrace up to the next
 const DEPTH = 6;    // how far back each terrace goes
+const SHOULDER = 13; // how far back a terrace goes where no block stands on it; on screen its back edge then meets the top of the next wall
+const SUN = [0.75, 0.3]; // for each block of height, a shadow reaches this far right and this far back
 const FRONT = 13;   // sand in front of the monument
 const FAR = 126;    // sand behind it. The view looks down, so the ground has to run a long way back to rise behind the ladder
 export const PITCH_DEG = PITCH;
@@ -28,13 +30,28 @@ export function buildScene(width, height, levels) {
   const margin = Math.round(W * 0.05), inset = Math.max(1, Math.round(W * 0.038));
   const v = new Vox();
 
+  const x0 = (k) => margin + k * inset, x1 = (k) => W - margin - k * inset;
+  const zf = (k) => -k * DEPTH; // the front of block k
+  // The sun is in front and to the left. shade(x, z, from) is how dark the spot is that lies at
+  // height `from`: darker when a block of the ladder stands between it and the sun.
+  const shade = (x, z, from) => {
+    for (let k = levels; k >= 0; k--) {
+      const top = (k + 1) * WALL;
+      for (let up = 2; from + up <= top; up += 2) {
+        const sx = x - SUN[0] * up, sz = z + SUN[1] * up;
+        if (sx >= x0(k) && sx < x1(k) && sz < zf(k) && sz >= zf(k) - SHOULDER) return 0.72;
+      }
+    }
+    return 1;
+  };
+
   // sand, then the river along the front
   const BANK = FRONT - 7;
   for (let x = 0; x < W; x++) for (let z = -FAR; z < FRONT; z++) {
     const n = noise(x >> 1, 0, z >> 1);
     if (z >= BANK) v.set(x, -2, z, noise(x >> 2, 5, z) > 0.8 ? '#7cc4dc' : n > 0.55 ? '#3f97c2' : '#3489b6');
     else {
-      const sand = mix(n > 0.9 ? '#e3c98a' : n < 0.08 ? '#d2b572' : '#dcc07e', '#f3e4ba', Math.min(1, Math.max(0, -z) / FAR) * 0.75); // paler with distance
+      const sand = mix(tint(n > 0.9 ? '#e3c98a' : n < 0.08 ? '#d2b572' : '#dcc07e', shade(x, z, 0)), '#f3e4ba', Math.min(1, Math.max(0, -z) / FAR) * 0.75); // paler with distance
       v.set(x, -1, z, sand);
       // low dunes out behind the ladder
       if (z < -DEPTH * (levels + 2) && Math.sin(x * 0.13 + z * 0.05) + Math.sin(z * 0.21 + x * 0.04) + noise(x >> 2, 8, z >> 2) > 1.9) v.set(x, 0, z, tint(sand, 1.03));
@@ -46,8 +63,6 @@ export function buildScene(width, height, levels) {
     if (noise(x, 3, 7) > 0.8 && Math.abs(x - cx) > 12) { const hgt = 1 + Math.floor(noise(x, 4, 7) * 3); v.box(x, -1, BANK, 1, hgt, 1, '#4f9a54'); v.set(x, -1 + hgt, BANK, '#8a6238'); }
   }
 
-  const x0 = (k) => margin + k * inset, x1 = (k) => W - margin - k * inset;
-  const zf = (k) => -k * DEPTH; // the front of block k
   for (let k = 0; k <= levels; k++) {
     const t = k / Math.max(1, levels);
     const stone = mix('#cfa567', '#f0dca0', t), cap = mix('#e6c88a', '#fff2c4', t);
@@ -63,11 +78,11 @@ export function buildScene(width, height, levels) {
         if (y === yt) c = cap;
         v.set(x, y, zf(k) - 1, c);
       }
-      // the terrace: as deep as the next block's front where one stands on it, else to the back
+      // the terrace: as deep as the next block's front where one stands on it, else a shoulder
       const under = k < levels && x >= x0(k + 1) && x < x1(k + 1);
-      const back = under ? zf(k + 1) : zf(levels) - DEPTH;
+      const back = under ? zf(k + 1) : zf(k) - SHOULDER;
       // the wall above throws a little shade on the terrace at its foot
-      for (let z = back - 1; z < zf(k) - 1; z++) v.set(x, yt, z, tint(cap, (0.97 + noise(x, k, z) * 0.06) * (under && z === back ? 0.8 : under && z === back + 1 ? 0.91 : 1)));
+      for (let z = back - 1; z < zf(k) - 1; z++) v.set(x, yt, z, tint(cap, (0.97 + noise(x, k, z) * 0.06) * (under && z === back ? 0.8 : under && z === back + 1 ? 0.91 : under ? 1 : shade(x, z, yt + 1))));
     }
     // carvings, away from the ladder
     for (let gx = x0(k) + 3; gx < x1(k) - 7; gx += 9) {
@@ -105,7 +120,7 @@ export function buildScene(width, height, levels) {
   v.add(buildPyramid(11, hazy('#dcbd78', -108)), Math.round(W * 0.2), 0, -108);
   const behind = -DEPTH * (levels + 1) - 8; // clear of the back of the ladder's lowest block
   v.add(buildStones(), W - 30, 0, behind - 2);
-  v.add(buildPalm(1), 30, 0, behind); v.add(buildPalm(-1), 36, 0, behind + 3); v.add(buildPalm(1), W - 8, 0, behind - 12);
+  v.add(buildPalm(1), W - 8, 0, behind - 12);
   const palms = [[9, -8, 1], [W - 11, -4, -1], [W - 14, 3, 1]]; // drawn by the board, so they can sway
 
   const r = render(v, { scale, yaw: 0, pitch: PITCH, grain: 0.03, pad: 0 });

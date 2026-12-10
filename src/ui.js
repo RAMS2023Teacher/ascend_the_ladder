@@ -59,3 +59,12 @@ export function ago(iso) {
 }
 
 export const calm = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/** The waiting screen: a block climber on a ladder that never ends. The same markup is in the two index pages, for before this code has loaded. */
+export function loading(text) {
+  const i = (cls) => h('i', { class: cls });
+  return h('div', { class: 'loader' },
+    h('div', { class: 'loader-view' }, i('loader-wall'), i('loader-ladder'), i('loader-crown'),
+      h('div', { class: 'climber' }, i('c-arm'), i('c-arm r'), i('c-leg'), i('c-leg r'), i('c-body'), i('c-head'))),
+    h('p', { class: 'boot' }, text, h('span', { class: 'dots' })));
+}
