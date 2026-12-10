@@ -1,7 +1,7 @@
 // The wall display: the whole ladder for one team at a time, a spotlight on one student and
 // their treasures, and the latest adventures. It refreshes itself and nothing on it needs a click.
 import { h, calm, setMotion } from '../ui.js';
-import { ladder } from './board.js';
+import { ladder, stepLand } from './board.js';
 import { turning, satchel, questOf } from './parts.js';
 import { itemPic } from '../game/items.js';
 
@@ -85,6 +85,8 @@ export function displayPage(app) {
   const onKey = (e) => {
     if (e.key === 'Escape') leave();
     if (e.key === 'm' || e.key === 'M') { setMotion(calm()); page.classList.toggle('calm', calm()); show(); } // M turns movement on and off
+    if (e.key === 'l' || e.key === 'L') { stepLand(1, app.params.land); show(); } // L holds the next land, A lets them change by themselves
+    if (e.key === 'a' || e.key === 'A') { stepLand(0); show(); }
   };
   const leave = () => { timers.forEach(clearInterval); view.stop(); document.removeEventListener('keydown', onKey); document.body.classList.remove('on-display'); app.params.view = ''; app.go(app.role === 'teacher' ? 'teacher' : 'home'); };
 

@@ -7,7 +7,20 @@ import { noise } from '../game/voxel.js';
 import { buildScene, UNITS_TALL, PITCH_DEG, YAW_DEG } from '../game/scene.js';
 import { characterSprite, buildCroc, buildCrown, buildCloud } from '../game/models.js';
 import { buildBoat, buildBird } from '../game/props.js';
-import { DAY, landNow, untilNextLand } from '../game/lands/index.js';
+import { DAY, LANDS, landNow, untilNextLand } from '../game/lands/index.js';
+
+// The land can be held by hand: the arrows beside its name (or L on the display) step through the lands,
+// and Auto (or A) lets the clock choose again. The choice is kept in this browser and beats the link's.
+const HELD = 'ascend.land';
+let heldNow = null; // for a private window, where nothing can be kept
+export const heldLand = () => { try { return localStorage.getItem(HELD) || ''; } catch (_) { return heldNow || ''; } };
+/** Hold the next land (step 1), the one before (-1), or go back to the clock's choice (0). */
+export function stepLand(step, linked) {
+  const at = LANDS.indexOf(landNow(heldLand() || linked));
+  const id = step ? LANDS[(at + step + LANDS.length) % LANDS.length].id : '';
+  heldNow = id;
+  try { if (id) localStorage.setItem(HELD, id); else localStorage.removeItem(HELD); } catch (_) { /* kept until the page closes */ }
+}
 
 const sprites = new Map();
 function spriteFor(look, scale, flip) {
@@ -92,7 +105,9 @@ export function drawLadder(host, people, cfg, opts = {}) {
   const still = !!opts.plain || calm();
   // the land is a little wider than the box, because the camera drifts from side to side
   const spare = opts.plain ? 0 : Math.round((height / UNITS_TALL) * 2.5);
-  const land0 = landNow(opts.land);
+  const held = heldLand();
+  const land0 = landNow(held || opts.land);
+  const turnTo = (step) => { stepLand(step, opts.land); if (opts.redraw) opts.redraw(); };
   const scene = landFor(width + spare * 2, height, levels, land0);
   const u = scene.scale; // one block of the land, in pixels
   const land = scene.canvas;
@@ -226,7 +241,11 @@ export function drawLadder(host, people, cfg, opts = {}) {
     const reeds = [1, -1].map((side) => { const c = papyrus(u, side); c.className = 'reeds sway'; c.style[side > 0 ? 'left' : 'right'] = -2 * u + 'px'; c.style.setProperty('--sway', 4.5 * u + 'px'); return clock(c, 76); });
     const motes = h('div', { class: 'motes', style: { fontSize: u + 'px', '--far': width + 'px' } },
       Array.from({ length: 10 }, (_, i) => clock(h('div', { class: 'mote', style: { top: 30 + noise(i, 1, 5) * 58 + '%', animationDuration: 22 + Math.round(noise(i, 2, 5) * 18) + 's' } }), 22 + Math.round(noise(i, 2, 5) * 18), i * 4.3)));
-    host.replaceChildren(sky, far, mid, haze, world, ...reeds, motes, h('div', { class: 'land-name' }, land0.name));
+    host.replaceChildren(sky, far, mid, haze, world, ...reeds, motes, h('div', { class: 'land-name' },
+      h('button', { title: 'The land before', onclick: () => turnTo(-1) }, '◀'),
+      h('span', {}, land0.name),
+      h('button', { title: 'The next land (L)', onclick: () => turnTo(1) }, '▶'),
+      held ? h('button', { class: 'land-auto', title: 'Let the lands change by themselves again (A)', onclick: () => turnTo(0) }, 'Auto') : null));
   }
   host.style.background = land0.sky || '';
   host.classList.add('scene');
@@ -240,7 +259,7 @@ export function ladder(host, people, cfg, opts) {
   const go = (extra) => {
     if (!host.isConnected || !host.clientWidth) return;
     last = host.clientWidth + 'x' + host.clientHeight;
-    drawLadder(host, now, cfg, Object.assign({}, opts, extra));
+    drawLadder(host, now, cfg, Object.assign({ redraw: () => go() }, opts, extra));
     // at midnight the ladder moves to the next land
     clearTimeout(travel); travel = setTimeout(go, untilNextLand() + 300);
   };
