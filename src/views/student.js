@@ -5,6 +5,7 @@ import { turning, xpBar, satchel, questOf } from './parts.js';
 import { characterSprite } from '../game/models.js';
 import { ladder } from './board.js';
 import { itemPic } from '../game/items.js';
+import { questMap } from './quests.js';
 
 const STATUS = { pending: 'Your teacher is checking it', approved: 'Done!', returned: 'Sent back' };
 
@@ -68,9 +69,13 @@ export function questsPage(app) {
       itemPic(q.id, 'quest-icon'),
       h('span', { class: 'quest-name' }, q.name),
       waiting.has(q.id) ? h('span', { class: 'quest-mark' }, '⏳') : app.me.items[q.id] ? h('span', { class: 'quest-mark' }, '✓' + (app.me.items[q.id] > 1 ? '×' + app.me.items[q.id] : '')) : null)));
+  // the same quests two ways: a map to travel, or a plain list
+  const asList = sessionStorage.getItem('ascend.quests') === 'list';
+  const pick = (list, label) => h('button', { class: 'btn small' + (asList === list ? ' gold' : ''), onclick: () => { sessionStorage.setItem('ascend.quests', list ? 'list' : 'map'); app.render(); } }, label);
   return h('div', {},
-    h('p', { class: 'lead' }, 'Finished your classwork? Pick a quest, do it, then tell your teacher.'),
-    h('div', { class: 'tiers' }, tier(5, 'Short trips'), tier(10, 'Expeditions'), tier(20, 'Great journeys')));
+    h('div', { class: 'row lead-row' }, h('p', { class: 'lead' }, 'Finished your classwork? Pick a quest, do it, then tell your teacher.'), pick(false, 'Map'), pick(true, 'List')),
+    asList ? h('div', { class: 'tiers' }, tier(5, 'Short trips'), tier(10, 'Expeditions'), tier(20, 'Great journeys'))
+      : questMap(app, { waiting, open: (q) => questModal(app, q, waiting.has(q.id)) }));
 }
 
 function questModal(app, q, waiting) {

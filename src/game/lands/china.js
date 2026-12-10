@@ -130,6 +130,101 @@ const bells = () => { const v = new Vox(); v.box(0, 0, 1, 1, 8, 1, RED); v.box(5
 const lion = () => { const v = new Vox(), s = '#dcae48', m = '#a9762c'; v.box(0, 0, 0, 5, 2, 5, (x, y) => (y === 1 ? '#b4b6b2' : '#8f959b')); v.box(1, 2, 0, 3, 3, 3, s); v.set(1, 2, 3, s).set(3, 2, 3, s); v.set(2, 2, 3, RED); v.box(0, 5, 0, 5, 4, 3, (x, y, z) => ((x + y + z) % 2 ? m : '#96661f')); v.box(1, 5, 3, 3, 3, 1, s); v.set(1, 7, 3, INK).set(3, 7, 3, INK); v.set(2, 6, 3, '#6b4320'); v.box(1, 5, 3, 3, 1, 1, '#f0d28a'); v.set(0, 9, 1, m).set(4, 9, 1, m); return v; };
 const banner = () => { const v = new Vox(); v.box(0, 0, 1, 1, 11, 1, WOOD); v.set(0, 11, 1, GOLD); v.box(1, 9, 1, 3, 1, 1, GOLD); const art = ['.GG', 'G..', 'GG.', '.GG', '..G', '..G', 'GG.']; v.box(1, 2, 1, 3, 7, 1, (x, y) => (art[8 - y][x - 1] === 'G' ? GOLD : RED)); v.set(1, 1, 1, RED).set(3, 1, 1, RED); v.box(3, 0, 2, 3, 1, 3, BRONZE); v.box(4, 1, 3, 1, 1, 1, BRONZE); v.box(3, 2, 2, 3, 1, 3, '#a8944a'); v.set(4, 3, 3, FIRE[0]).set(4, 4, 3, FIRE[1]); return v; };
 
+// ---- the ladder itself: a tiered pagoda-palace on a Great Wall base ----
+const BANDS = ['#5f6b73', '#a8763a', '#c8643c', '#3f9f86', '#4f9a3f', '#2f6fb8', '#7a479f', '#b8322a', '#e2b33c'];
+const BASE = 2;                                  // the lowest tiers are grey brick with battlements; above them, timber storeys
+const PLASTER = '#c7b189', PLINTH = '#99948a', PAPER = '#ead9a4', LIP = '#e6bd4a';
+const roofTile = (k, levels) => (k >= levels - 1 ? [TILE, '#c8952a'] : [SLATE, '#6c7880']); // imperial gold for the top two storeys
+/** Columns stand every 8 blocks, mirrored about the stairs; `bay` is how far x is past the column to its inner side. */
+const bay = (x, cx) => { const d = x >= cx ? x - (cx + 5) : (cx - 6) - x; return d < 0 ? -1 : d % 8; };
+
+function paintWall(c, { x, row, k, cx, levels }) {
+  if (k < BASE) return row === 6 ? tint(c, 0.6) : undefined; // brick; the top row is the shadow between the battlements
+  const tile = roofTile(k, levels), band = BANDS[k % BANDS.length];
+  if (row === 6) return tile[x & 1];
+  if (row === 5) return x & 1 ? DARK : tint(band, 0.7);        // brackets in the shade of the eave
+  if (row === 4) return bay(x, cx) % 4 === 2 ? GOLD : band;    // the painted beam, studded with gold
+  if (row === 0) return tint(PLINTH, 0.94 + noise(x >> 1, k, 4) * 0.1);
+  const b = bay(x, cx), plaster = tint(PLASTER, 0.95 + noise(x >> 1, row, k * 5) * 0.09);
+  if (b < 2 || b > 6 || Math.abs(x - cx) < 14) return plaster; // no windows behind the rank's sign
+  if (row === 1) return DARKRED;                               // the sill
+  return b & 1 ? '#a8793f' : PAPER;                            // a paper window behind its bars
+}
+
+/** The palace hall that crowns the top terrace: two roofs of golden tiles, red columns, a spire. Stands on y = 0, centred on x = 0, front at z = 0. */
+function buildCrownHall() {
+  const v = new Vox(), roof = (x) => (x & 1 ? TILE : '#c8952a');
+  v.box(-20, 0, -12, 40, 1, 11, (x, y, z) => (z === -2 ? '#d6d8d3' : '#c2c4bf'));
+  v.box(-4, 0, -1, 8, 1, 1, '#d6d8d3');
+  v.box(-17, 1, -10, 34, 3, 7, (x, y) => {
+    const i = x + 17;
+    if (i % 3 === 0 || x === 16) return RED;
+    if (x >= -2 && x <= 1) return DARK;                        // the great door
+    return y === 1 ? DARKRED : PAPER;
+  });
+  v.box(-17, 4, -10, 34, 1, 7, (x) => ((x + 17) % 3 === 0 ? GOLD : x & 1 ? '#2f7f8a' : JADE));
+  v.box(-20, 5, -12, 40, 1, 12, (x, y, z) => (z === -1 ? LIP : roof(x)));           // the lower eave
+  v.box(-18, 6, -11, 36, 1, 9, roof);
+  for (const s of [-1, 1]) { const ex = s < 0 ? -21 : 20; v.box(ex, 6, -2, 1, 1, 2, LIP); v.box(ex - (s < 0 ? 1 : -1), 7, -2, 1, 1, 2, GOLD); v.set(ex - s, 6, -1, LIP); }
+  v.box(-12, 7, -9, 24, 2, 5, (x, y) => (y === 8 ? (x & 1 ? '#2f7f8a' : JADE) : (x + 12) % 3 === 0 || x === 11 ? RED : PAPER));
+  v.box(-15, 9, -11, 30, 1, 9, (x, y, z) => (z === -3 ? LIP : roof(x)));            // the upper roof
+  v.box(-13, 10, -10, 26, 1, 6, roof); v.box(-11, 11, -9, 22, 1, 4, roof);
+  v.box(-9, 12, -8, 18, 1, 2, '#8a6a22');                                           // the ridge
+  for (const s of [-1, 1]) { const ex = s < 0 ? -16 : 15; v.box(ex, 10, -4, 1, 1, 2, LIP); v.box(ex + s, 11, -4, 1, 1, 2, GOLD); v.set(s < 0 ? -10 : 9, 12, -7, GOLD).set(s < 0 ? -9 : 8, 12, -7, GOLD); }
+  v.box(-1, 12, -8, 2, 1, 2, GOLD);
+  return skin(v);
+}
+
+/** A small corner tower for the top terrace: 7 wide, 12 high, centred on x = 0, front at z = 0. */
+function buildTower() {
+  const v = new Vox(), roof = (x) => (x & 1 ? SLATE : '#6c7880');
+  v.box(-3, 0, -6, 6, 4, 5, (x, y) => (y === 3 ? JADE : x === -3 || x === 2 ? RED : y === 0 ? DARKRED : PAPER));
+  v.box(-4, 4, -7, 8, 1, 7, (x, y, z) => (z === -1 ? LIP : roof(x)));
+  v.box(-5, 5, -2, 1, 1, 2, GOLD); v.box(4, 5, -2, 1, 1, 2, GOLD);
+  v.box(-2, 5, -5, 4, 2, 3, (x, y) => (y === 6 ? DARKRED : x === -2 || x === 1 ? RED : PAPER));
+  v.box(-3, 7, -6, 6, 1, 5, (x, y, z) => (z === -2 ? LIP : roof(x)));
+  v.box(-4, 8, -3, 1, 1, 2, GOLD); v.box(3, 8, -3, 1, 1, 2, GOLD);
+  v.box(-2, 8, -5, 4, 1, 3, roof); v.box(-1, 9, -4, 2, 1, 1, SLATE); v.box(-1, 10, -4, 1, 2, 1, GOLD);
+  return skin(v);
+}
+
+function buildLadder(m) {
+  const { v, levels, cx, x0, x1, zf, yb, yt } = m;
+  for (let k = 0; k <= levels; k++) {
+    const z = zf(k), b = yb(k), t = yt(k), L = x0(k), R = x1(k) - 1, tile = roofTile(k, levels), gold = k >= levels - 1;
+    const mid = (x) => x >= cx - 6 && x <= cx + 5;             // the stairs and their posts
+    // marble stairs up the middle, with a carved ramp down the centre and red balustrade posts
+    v.box(cx - 5, b, z, 10, 7, 1, (x, y) => (x === cx - 1 || x === cx ? ((y - b) & 1 ? '#c9c2ae' : '#b3ab96') : (y - b) & 1 ? '#e2e3de' : '#a6a8a3'));
+    for (const px of [cx - 6, cx + 5]) { v.box(px, b, z, 1, 8, 1, (x, y) => (y === b ? STONE : RED)); v.set(px, t + 2, z, GOLD); }
+    if (k < BASE) {
+      // the Great Wall: battlements along the top edge, and a buttress now and then
+      for (let x = L; x <= R; x++) if (!mid(x) && ((x - L) & 3) < 2) v.set(x, t, z, m.tint(m.cap(k), 1.04));
+      for (let x = L; x <= R; x++) if (!mid(x) && (bay(x, cx) === 0 || x === L || x === R)) v.box(x, b, z, 1, 6, 1, (i, y) => m.tint(m.stone(k), (y - b) % 2 ? 1.12 : 1.02));
+      continue;
+    }
+    // scene.js cuts its carvings into every wall after painting it: keep them for the brick base only
+    for (let x = L; x <= R; x++) for (let row = 0; row < 6; row++) v.set(x, b + row, z - 1, paintWall(null, { x, row, k, cx, levels }));
+    // red lacquer columns on stone feet, one block proud of the wall
+    for (let x = L; x <= R; x++) if (!mid(x) && (bay(x, cx) === 0 || x === L || x === R) && (x === L || x === R || (x > L + 2 && x < R - 2))) {
+      v.box(x, b, z, 1, 5, 1, (i, y) => (y === b ? STONE : y === b + 4 ? GOLD : RED));
+    }
+    // the tiled eave along the top edge, with a gold lip; the two ends turn up
+    for (let x = L - 1; x <= R + 1; x++) if (!mid(x)) { v.set(x, t, z, tile[x & 1]); v.set(x, t, z + 1, gold ? LIP : x & 1 ? LIP : tile[0]); }
+    for (const s of [1, -1]) {
+      const e = s > 0 ? L : R;                                // s points inward
+      for (const [d, h] of [[2, 1], [1, 1], [0, 2], [-1, 3]]) for (let j = 1; j <= h; j++) {
+        const x = e + d * s, top = j === h;
+        v.set(x, t + j, z + 1, top ? (d < 0 ? GOLD : LIP) : tile[0]);
+        if (d >= 0 || j < 3) v.set(x, t + j, z, tile[x & 1]);
+      }
+    }
+  }
+  // on the top terrace, behind the crown: the palace hall between two small towers
+  const y = yt(levels) + 1, z = zf(levels) - 5;
+  v.add(buildCrownHall(), cx, y, z);
+  if (x1(levels) - x0(levels) >= 58) { v.add(buildTower(), x0(levels) + 5, y, z); v.add(buildTower(), x1(levels) - 5, y, z); }
+}
+
 export default {
   id: 'china',
   name: 'Ancient China',
@@ -138,8 +233,8 @@ export default {
   water: ['#3a8e94', '#4aa0a2', '#9ad6cf'],
   reeds: ['#4f9a54', '#d8c27a'],
   stone: ['#8e8a82', '#b1aca1'],             // grey brick
-  cap: ['#cbc5b6', '#f1ecdd'],
-  bands: ['#5f6b73', '#a8763a', '#c8643c', '#3f9f86', '#4f9a3f', '#2f6fb8', '#7a479f', '#b8322a', '#e2b33c'],
+  cap: ['#cbc5b6', '#e6dfcb'],
+  bands: BANDS,
   hills: ['#86aeb2', '#a6c7ae'],
   sky: 'linear-gradient(#7fc1d8 0%, #bfe0de 45%, #eef2dc 70%)',
   // carvings: thunder-pattern scroll, coin with a square hole, window lattice, mountain, lantern
@@ -157,6 +252,9 @@ export default {
   ],
   fires: { 2: [[[2, 1.5, 4]], []], 5: [[], [[3.5, 6, 2]]], 6: [[[2.5, 6, 2.5]], []], 8: [[[4.5, 4, 3.5]], [[4.5, 4, 3.5]]] },
   tree: buildBamboo,
+  paint: paintWall,
+  ladder: false,
+  build: buildLadder,
   far(g) {
     g.put(buildWall(g.W), 0, -142);
     g.put(buildPagoda(6), 2, -96, 2);

@@ -1,6 +1,7 @@
 // India: red sandstone steps on a green plain, a white marble tomb with an onion dome (the Taj Mahal,
 // which is not ancient but is what the teacher asked for), a great stupa and a fort wall far behind.
 import { Vox, noise } from '../voxel.js';
+import { mix, tint } from '../models.js';
 
 const MARBLE = '#f6f1e7', MARBLE2 = '#ddd5c6', NICHE = '#8fa3b5', DOOR = '#566b80';
 const SAND = '#b9583b', SAND2 = '#96442c', BUFF = '#d6c09a', BUFF2 = '#b89f7c';
@@ -8,6 +9,7 @@ const GOLD = '#e2b33c', BRASS = '#c9962e', WOOD = '#7a4a22', WOOD2 = '#9c6a3a', 
 const SAFFRON = '#ee8a2a', TURMERIC = '#f2c531', CHILLI = '#c23b2e', GREEN = '#2e8b4a', LEAF = '#3f9a4a';
 const PEACOCK = '#1f5fae', TEAL = '#1f9c8f', PINK = '#e0559a', CREAM = '#efe3c2', CLAY = '#c8643c', GREY = '#8d8a90';
 const FSAND = '#a64426', FSAND2 = '#82331d', FTRIM = '#d48e5c'; // far sandstone: stronger, because distance fades it
+const BANDS = ['#6f6a70', '#ee8a2a', '#3a3f8f', '#1f9c8f', '#2e8b4a', '#1f5fae', '#6b3fa0', '#e0559a', '#f2c531'];
 const WATER = '#3f97c2', FIRE = ['#f08a24', '#ffd23f'];
 
 /** A flat disc of blocks at height y, centred on (cx, cz), which may be halves. */
@@ -164,6 +166,116 @@ const pool = () => { const v = new Vox(); v.box(0, 0, 0, 6, 2, 5, (x, y) => (y ?
 const pillar = () => { const v = new Vox(), stone = '#c9a877'; v.box(0, 0, 0, 4, 1, 4, '#8f7450'); v.box(1, 1, 1, 2, 6, 2, (x, y) => (y % 3 === 0 ? '#b08f5e' : stone)); v.box(0, 7, 0, 4, 1, 4, (x, y, z) => ((x + z) % 2 ? '#b08f5e' : '#8f7450')); v.box(0, 8, 1, 4, 2, 2, stone); v.box(1, 8, 0, 2, 2, 4, stone); v.box(1, 10, 1, 2, 1, 2, '#dcc08c'); v.set(1, 9, 3, '#6f5838').set(2, 9, 3, '#6f5838'); v.box(4, 0, 2, 2, 1, 2, (x, y, z) => ((x + z) % 2 ? SAFFRON : TURMERIC)); return v; };
 const pavilion = () => { const v = new Vox(); v.box(0, 0, 0, 6, 1, 5, MARBLE); for (const [x, z] of [[0, 0], [5, 0], [0, 4], [5, 4]]) v.box(x, 1, z, 1, 5, 1, MARBLE2); v.box(0, 6, 0, 6, 1, 5, (x, y, z) => (z === 4 ? SAFFRON : MARBLE)); v.box(1, 7, 1, 4, 2, 3, (x, y) => (y === 7 ? '#f0c64e' : GOLD)); v.box(2, 9, 2, 2, 1, 1, GOLD); v.box(2, 10, 2, 2, 1, 1, '#f6e08a'); v.box(2, 1, 2, 2, 2, 1, BRASS); v.set(2, 3, 2, FIRE[0]).set(3, 3, 2, FIRE[1]).set(3, 4, 2, FIRE[0]); return v; };
 
+// ---- the ladder itself: a stepped palace, red sandstone below turning to pale stone and marble above ----
+
+const PANEL = 13; // half the width of the pale panel in the middle of each wall, behind the rank's sign
+const BAY = 6;    // one arch and one pillar
+
+/** One block of wall k: a row of pointed arches between slim pillars, a marble inlay line, the rank's colour, a marble edge. */
+function paintWall(c, { x, row, k, W, cx, levels, stone, cap }) {
+  const margin = Math.round(W * 0.05), inset = Math.max(1, Math.round(W * 0.038));
+  const half = cx - (margin + k * inset);            // blocks from the middle to the wall's end
+  const u = x >= cx ? x - cx : cx - 1 - x;            // blocks out from the middle, the same on both sides
+  const t = k / Math.max(1, levels), band = BANDS[k % BANDS.length];
+  const inlay = mix(stone, MARBLE, 0.72), dark = mix(tint(stone, 0.56), DOOR, t * 0.45), grain = 0.96 + noise(x >> 1, row, k * 5 + 1) * 0.08;
+  if (row === 6) return cap;
+  if (row === 5) return u % 4 === 1 ? MARBLE : u % 4 === 3 ? tint(band, 0.82) : band;
+  if (u < PANEL) { // the gateway panel: pale, so the brown sign shows on it
+    const pale = mix(mix(BUFF, MARBLE, 0.35 + t * 0.4), stone, 0.08);
+    if (u === PANEL - 1) return tint(mix(stone, BUFF, 0.25), 0.92);
+    if (row === 4 || u === PANEL - 2) return tint(inlay, 1.02);
+    return tint(pale, grain);
+  }
+  if (row === 4) return (u - PANEL) % BAY === 3 && fits(u, half) ? dark : tint(inlay, grain);
+  if (!fits(u, half)) { // the pier at the end of the wall
+    const e = half - 1 - u; // with a slit window where there is room
+    return e === 2 && half - PANEL > 5 && row > 0 && row < 3 ? dark : e === 2 && row === 3 && half - PANEL > 5 ? tint(inlay, 0.97) : tint(stone, grain * 0.97);
+  }
+  const b = (u - PANEL) % BAY;
+  if (b === 0) return row === 3 ? tint(inlay, 0.96) : tint(stone, 1.1 * grain); // the pillar and its capital
+  if (row === 3 && (b === 1 || b === 5)) return tint(stone, grain);
+  return tint(dark, 1.16 - row * 0.09); // the shady recess, darker up under the arch
+}
+/** Does the whole arch that holds column u stand clear of the wall's end? */
+function fits(u, half) { return u >= PANEL && PANEL + BAY * (Math.floor((u - PANEL) / BAY) + 1) <= half - 2; }
+
+/** A turret with a domed kiosk on top, 6 wide over its eaves; (0, 0, 0) is the left-back corner of the eaves. */
+function buildTurret(stone, band, t) {
+  const v = new Vox(), body = mix(stone, MARBLE, t * 0.5), H = 4;
+  v.box(1, 0, 1, 4, H, 4, (x, y) => (y === H - 1 ? band : y === H - 2 ? mix(body, MARBLE, 0.7) : tint(body, x === 4 ? 0.86 : (x + y) % 2 ? 0.97 : 1.03)));
+  v.box(0, H, 0, 6, 1, 6, (x, y, z) => (z === 5 ? MARBLE2 : MARBLE));               // the balcony
+  for (const [x, z] of [[1, 1], [4, 1], [1, 4], [4, 4]]) v.box(x, H + 1, z, 1, 2, 1, x === 4 ? MARBLE2 : MARBLE);
+  v.box(2, H + 1, 1, 2, 2, 1, DOOR);                                                 // shade inside
+  v.box(0, H + 3, 0, 6, 1, 6, (x, y, z) => (z === 5 ? mix(SAND, stone, 0.5) : BUFF)); // the wide eave
+  const round = (x) => (x >= 4 ? '#cfc8ba' : x <= 1 ? '#ffffff' : MARBLE);
+  v.box(1, H + 4, 1, 4, 2, 4, round); v.box(2, H + 6, 2, 2, 1, 2, round);
+  v.set(1, H + 5, 1, null).set(4, H + 5, 1, null).set(1, H + 5, 4, null).set(4, H + 5, 4, null);
+  v.set(2, H + 7, 3, GOLD).set(2, H + 8, 3, GOLD);
+  return seen(v);
+}
+
+/** The marble pavilion on the top terrace: three arches, a wide eave, corner kiosks and an onion dome. 16 wide, 13 deep, 13 tall. */
+function buildCrownHall() {
+  const v = new Vox(), c = 8, cz = 6;
+  v.box(0, 0, 0, 16, 1, 13, (x, y, z) => (z === 12 ? (x % 2 ? SAND : BUFF) : MARBLE2));
+  v.box(1, 1, 1, 14, 4, 10, (x, y) => (y === 4 ? (x % 2 ? GOLD : MARBLE) : x === 14 ? MARBLE2 : MARBLE));
+  // three pointed arches on the front
+  for (const [x, w] of [[2, 3], [6, 4], [11, 3]]) { v.box(x, 1, 10, w, 2, 1, (i, y) => (y === 1 ? DOOR : NICHE)); v.box(x + 1, 3, 10, w - 2, 1, 1, NICHE); }
+  v.box(0, 5, 0, 16, 1, 12, (x, y, z) => (z === 11 ? SAND : MARBLE2));
+  for (const x of [0, 13]) for (const z of [1, 8]) chhatri(v, x, 6, z);
+  const round = (x) => (x - c > 2.4 ? '#bdb9b2' : x - c > 1 ? '#d6d0c6' : x - c < -2 ? '#ffffff' : MARBLE);
+  disc(v, c, 6, cz, 3.2, (x) => (x - c > 1 ? '#b5b0a6' : '#cdc7bb'));
+  dome(v, c, 7, cz, [3.7, 4.4, 4.4, 3.6, 2.3], (x, y) => (y === 7 ? '#c9c4ba' : round(x)));
+  v.box(7, 12, 5, 2, 1, 2, GOLD);
+  return seen(v);
+}
+/** A lower wing of the pavilion: a red sandstone arcade, `w` wide, under a marble roof with a small dome. 8 deep, 9 tall. */
+function buildWing(w) {
+  const v = new Vox();
+  v.box(0, 0, 0, w, 4, 7, (x, y) => (y === 3 ? MARBLE : (x + y) % 2 ? SAND : tint(SAND, 1.06)));
+  for (let x = 1; x + 3 <= w - 1; x += 4) { v.box(x, 0, 6, 3, 2, 1, (i, y) => (y ? '#6a3a36' : '#7d4a40')); v.set(x + 1, 2, 6, '#6a3a36'); }
+  v.box(0, 4, 0, w, 1, 8, (x, y, z) => (z === 7 ? (x % 2 ? GOLD : BUFF) : MARBLE2));
+  const c = w / 2, round = (x) => (x - c > 1 ? '#cfc8ba' : x - c < -1 ? '#ffffff' : MARBLE);
+  dome(v, c, 5, 3.5, [2.4, 2.9, 2.2, 1.2], (x, y) => (y === 5 ? '#c9c4ba' : round(x)));
+  v.set(Math.floor(c), 9, 3, GOLD);
+  return seen(v);
+}
+/** A slim marble tower with a balcony and a little dome. 4 wide over its balcony, `h` tall. */
+function buildTower(h) {
+  const v = new Vox();
+  v.box(1, 0, 1, 2, h - 4, 2, (x, y) => (y % 4 === 3 ? SAND : x === 2 ? MARBLE2 : MARBLE));
+  v.box(0, h - 4, 0, 4, 1, 4, (x, y, z) => (z === 3 ? BUFF : MARBLE));
+  v.box(1, h - 3, 1, 2, 1, 2, NICHE); v.box(1, h - 2, 1, 2, 1, 2, MARBLE); v.set(1, h - 1, 2, GOLD);
+  return seen(v);
+}
+
+/** Dress the plain stepped ladder: marble stairs up the middle, a turret at each end of every tier, the pavilion on top. */
+function buildPalace(m) {
+  const { v, levels, cx, WALL, SHOULDER, x0, x1, zf, yb, yt } = m;
+  for (let k = 0; k <= levels; k++) {
+    const z = zf(k), t = k / Math.max(1, levels), rail = mix(m.stone(k), MARBLE, 0.25 + t * 0.4);
+    // stairs: pale treads and shaded risers between two low walls, with a runner in the rank's colour
+    for (let y = yb(k); y <= yt(k); y++) for (let x = cx - 5; x <= cx + 4; x++) {
+      const edge = x === cx - 5 || x === cx + 4, mid = x === cx - 1 || x === cx;
+      v.set(x, y, z, edge ? tint(rail, y === yt(k) ? 1.08 : 0.95) : mid ? tint(m.band(k), (y - yb(k)) % 2 ? 1 : 0.8) : (y - yb(k)) % 2 ? MARBLE : '#c9c0ad');
+    }
+    for (const x of [cx - 5, cx + 4]) v.set(x, yt(k) + 1, z, GOLD);
+    // a turret on each end of the tier, at the back of the shoulder, behind the next rank's scenery
+    const room = x1(k) - (k < levels ? x1(k + 1) : x1(k));
+    if (k < levels && room >= 6) {
+      const tur = buildTurret(m.stone(k + 1), m.band(k + 1), (k + 1) / Math.max(1, levels)), off = Math.floor((room - 6) / 2);
+      v.add(tur, x1(k + 1) + off, yt(k) + 1, z - SHOULDER);
+      v.add(tur, x0(k + 1) - room + (room - 6 - off), yt(k) + 1, z - SHOULDER);
+    }
+  }
+  const top = yt(levels) + 1, z = zf(levels), wide = x1(levels) - x0(levels);
+  if (wide < 16) return;
+  v.add(buildCrownHall(), cx - 8, top, z - 5 - 13);
+  const w = Math.min(14, Math.floor(wide / 2) - 8 - 5); // what is left each side, less a tower's width and a step in from the end
+  if (w >= 6) { const wing = buildWing(w); v.add(wing, cx - 8 - w, top, z - 16); v.add(wing, cx + 8, top, z - 16); }
+  if (w >= 0) for (const x of [cx - 8 - Math.max(0, w) - 4, cx + 8 + Math.max(0, w)]) v.add(buildTower(13), x, top, z - 14);
+}
+
 export default {
   id: 'india',
   name: 'India',
@@ -172,12 +284,11 @@ export default {
   water: ['#2f86a8', '#3d98b6', '#86cbd6'],
   reeds: ['#3f8f4a', '#e0559a'],             // lotus stalks with pink buds
   stone: ['#b9583b', '#d07f58'],             // red sandstone, paler towards the top
-  cap: ['#e8cfa6', '#fbf3e2'],               // buff stone below, white marble above
-  bands: ['#6f6a70', '#ee8a2a', '#3a3f8f', '#1f9c8f', '#2e8b4a', '#1f5fae', '#6b3fa0', '#e0559a', '#f2c531'],
+  cap: ['#dcaa82', '#f7eedd'],               // pink sandstone paving below, white marble above
+  bands: BANDS,
   hills: ['#6fa3b8', '#8dbb8f'],
   sky: 'linear-gradient(#2f8fc8 0%, #63b5da 55%, #bfe3df 100%)',
-  // carvings for the walls, 5 by 5: lotus, wheel, elephant, peacock feather, arch
-  glyphs: ['00100 10101 11111 01110 00100', '01110 10101 11111 10101 01110', '01111 11111 10111 10101 00101', '01110 11011 01110 00100 00100', '00100 01110 11011 10001 10001'],
+  // no carvings (glyphs): the walls are arcades, painted by paintWall
   props: [
     [sacks, baskets],                  // At the Gates
     [hut, well],                       // Villager
@@ -191,6 +302,9 @@ export default {
   ],
   fires: { 5: [[[5.5, 5.5, 2.5]], []], 8: [[[3, 3.5, 2.5]], [[3, 3.5, 2.5]]] },
   tree: buildMango,
+  paint: paintWall,   // every wall an arcade
+  ladder: false,      // marble stairs instead, built below
+  build: buildPalace,
   far(g) {
     // the tomb stands to the right, where its dome rises between the ladder and the edge; the tower to the left
     const tx = Math.round(g.W * 0.735) - 25;

@@ -1,6 +1,6 @@
 // Greece and Rome: a marble temple on its rock, an arena, an aqueduct in the distance, olives and cypresses.
 import { Vox, noise } from '../voxel.js';
-import { tint } from '../models.js';
+import { tint, mix } from '../models.js';
 
 const MARBLE = '#efe9d9', SHADE = '#d3ccb8', STONE = '#b3ab97', TRAV = '#d2bb8c', DARK = '#4a3a2e';
 const TERRA = '#c8643c', TILE = '#a9502e', WOOD = '#7a4a22', GOLD = '#e2b33c', RED = '#b8322a', BLUE = '#3f77a8', PURPLE = '#6b3fa0';
@@ -265,6 +265,89 @@ const flame = () => {
   return v;
 };
 
+const BANDS = ['#8b8f8a', '#c8643c', '#d9a03a', '#7f9a3f', '#2a9a94', '#2f6fb0', '#6b3fa0', '#b8322a', '#e2b33c'];
+
+/* ---------- the ladder itself: a marble temple hill ---------- */
+
+const TRAVLIGHT = '#e6d9b8', ARCH = '#5b4a3d', SKYBLUE = '#7fa3b8';
+/** The lowest third of the walls is Roman (arcades, like the arena's); the rest is Greek (colonnades). */
+const roman = (k, levels) => k < Math.floor((levels + 1) / 3);
+/** How far a wall block is from the middle of the ladder, so that both halves mirror each other. */
+const fromMid = (x, cx) => (x >= cx ? x - cx : cx - 1 - x);
+const CLEAR = 12; // nothing is carved this close to the middle: the stairs and the rank's sign are there
+
+/** The wall plane. Roman walls: travertine piers and dark arches. Greek walls: the shaded wall behind the columns. */
+function paint(c, { x, row, k, cx, levels, stone, cap }) {
+  const u = fromMid(x, cx), band = BANDS[k % BANDS.length];
+  if (row === 6) return '#f1ead6';
+  if (!roman(k, levels)) {
+    // blue-grey, as if in the shade of the porch; the entablature in front hides rows 5 and 6
+    const wall = mix(stone, '#4f7190', 0.42);
+    return tint(wall, (row === 4 ? 0.7 : row % 2 ? 0.8 : 0.86) * ((x + (row >> 1) * 2) % 5 === 0 ? 0.93 : 1));
+  }
+  if (row === 5) return u % 4 < 2 ? tint(band, u % 2 ? 0.86 : 1) : tint(cap, 0.97); // the rank's colour
+  if (u < CLEAR) return c;
+  const p = u % 8; // a pier two wide, then an arch six wide
+  if (p === 4 || p === 5) return tint(TRAVLIGHT, row === 4 ? 1 : 0.95);
+  if (row < 4 || (p !== 6 && p !== 3)) return tint(ARCH, row < 2 ? 1.25 : row === 2 ? 1.1 : 1); // a round arch
+  return tint(TRAVLIGHT, 0.9);
+}
+
+/** Columns, stairs and the temple on top, standing one block proud of the walls. */
+function build(m) {
+  const { v, levels, cx, x0, x1, zf, yb, yt } = m;
+  for (let k = 0; k <= levels; k++) {
+    const z = zf(k), y = yb(k), a = x0(k), b = x1(k) - 1, band = m.band(k), cap = m.cap(k), rom = roman(k, levels);
+    for (let x = a; x <= b; x++) {
+      const u = fromMid(x, cx), end = Math.min(x - a, b - x), light = (x >= cx) === (u % 2 === 0); // lit on its left half
+      if (rom) {
+        // half-columns on the piers, as on the arena
+        if (end < 2 || (u >= CLEAR && end > 3 && (u % 8 === 4 || u % 8 === 5))) v.box(x, y, z, 1, 5, 1, (bx, by) => (by === y || by === y + 4 ? MARBLE : light ? TRAVLIGHT : tint(TRAVLIGHT, 0.86)));
+        continue;
+      }
+      v.set(x, y, z, tint(MARBLE, 0.95)); // the step the columns stand on
+      if (end < 2 || (u >= CLEAR && end > 3 && u % 6 < 2)) v.box(x, y + 1, z, 1, 4, 1, (bx, by) => (by === y + 4 ? '#fbf8ee' : light ? MARBLE : SHADE));
+      // what the columns carry: a frieze with triglyphs in the rank's colour, and the edge of the terrace
+      v.set(x, y + 5, z, u % 6 < 2 || u % 6 === 3 || u % 6 === 4 ? tint(band, light ? 1 : 0.84) : '#f6f1e2');
+      v.set(x, y + 6, z, '#f6f1e2');
+    }
+    // marble stairs up the middle, between two low walls
+    for (let row = 0; row < m.WALL; row++) for (let x = cx - 5; x <= cx + 4; x++) {
+      const rail = x === cx - 5 || x === cx + 4;
+      v.set(x, y + row, z, rail ? (row % 2 ? '#c9c1ab' : '#bdb49d') : row === m.WALL - 1 ? '#fbf8ee' : row % 2 ? '#f3eee0' : '#cfc7b1');
+    }
+    if (k < levels) for (const x of [cx - 5, cx + 4]) v.set(x, yt(k) + 1, z, MARBLE).set(x, yt(k) + 2, z, GOLD);
+    // a paved way from the top of one flight to the foot of the next
+    const py = k ? yt(k - 1) : -1;
+    for (let x = cx - 4; x <= cx + 3; x++) for (let pz = z + 1; pz <= z + (k ? m.DEPTH - 1 : 5); pz++) {
+      v.set(x, py, pz, tint((x + pz) % 2 ? '#e9dfc6' : '#d6c8a6', pz === z + 1 ? 0.85 : 1));
+    }
+  }
+
+  // The temple on the top terrace: six columns, a painted frieze, a pediment and a tiled roof.
+  const y = yt(levels) + 1, z = zf(levels) - 5, tw = 44, tx = cx - tw / 2, back = 11;
+  v.box(tx + 2, y, z - 4, tw - 4, 6, 1, (x, by) => (fromMid(x, cx) < 2 && by < y + 5 ? DARK : tint('#6d7c88', by % 2 ? 0.92 : 1))); // the room inside and its door
+  for (let x = tx; x < tx + tw; x++) {
+    const i = (x - tx) % 6;
+    if (i < 2) v.box(x, y, z, 1, 6, 1, (bx, by) => (by === y + 5 ? '#fbf8ee' : i === 0 ? MARBLE : SHADE));
+  }
+  for (let x = tx - 1; x <= tx + tw; x++) {
+    const i = (x - tx + 6) % 6;
+    v.box(x, y + 6, z - 1, 1, 1, 2, MARBLE);
+    v.box(x, y + 7, z - 1, 1, 1, 2, i < 2 ? BLUE : i === 3 || i === 4 ? GOLD : MARBLE);
+  }
+  for (let j = 0; j < 5; j++) {
+    const a = tx - 1 + 5 * j, b = tx + tw - 5 * j;
+    for (let x = a; x <= b; x++) {
+      const rim = x < a + 5 || x > b - 5 || j === 4;
+      v.set(x, y + 8 + j, z, rim ? '#fbf8ee' : (x + j) % 5 === 0 ? GOLD : SKYBLUE); // the pediment, with its figures
+      if (rim) for (let d = 1; d <= back; d++) v.set(x, y + 8 + j, z - d, d % 3 ? TERRA : TILE);
+    }
+  }
+  v.box(cx - 1, y + 13, z, 2, 1, 1, GOLD); // gold ornaments on the roof
+  for (const x of [tx - 1, tx + tw]) v.set(x, y + 9, z, GOLD);
+}
+
 export default {
   id: 'greece',
   name: 'Greece and Rome',
@@ -273,12 +356,12 @@ export default {
   water: ['#1f86a6', '#2a9cb4', '#8fdcdc'],  // the sea, blue-green
   reeds: ['#6c9a4e', '#d7c873'],
   stone: ['#a89c84', '#c9bda2'],             // weathered limestone, mid in tone so planks and name tags stand out
-  cap: ['#ddd5bf', '#fbf7ea'],               // marble terraces
-  bands: ['#8b8f8a', '#c8643c', '#d9a03a', '#7f9a3f', '#2a9a94', '#2f6fb0', '#6b3fa0', '#b8322a', '#e2b33c'],
+  cap: ['#cdbf9d', '#e2d6b6'],               // paved terraces, a shade darker than the marble columns
+  bands: BANDS,
   hills: ['#7ea6c9', '#93b89a'],
   sky: 'linear-gradient(#3f95cf 0%, #86c6e2 38%, #d3e9de 70%, #f2e8c2 100%)',
-  // carvings: Greek key, column, laurel wreath, amphora, owl, temple
-  glyphs: ['11111 00001 11101 10101 10111', '11111 01110 01110 01110 11111', '01010 10001 10001 10001 01110', '01110 10101 11111 01110 00100', '10001 11111 10101 11111 01010', '00100 01110 11111 10101 10101'],
+  glyphs: [],                                // no carvings: the walls are arcades and colonnades instead
+  paint, ladder: false, build,               // the ladder is a temple hill: Roman arcades below, Greek colonnades above
   props: [
     [null, amphorae],
     [house, oliveTree],

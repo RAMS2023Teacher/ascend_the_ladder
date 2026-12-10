@@ -1,7 +1,7 @@
 // The ancient North: green hills with Stonehenge on one side and a Viking village on the other.
 // Every model here is seen from the front and a little above, so fronts and tops are what is built.
 import { Vox, noise } from '../voxel.js';
-import { tint } from '../models.js';
+import { tint, mix } from '../models.js';
 
 const WOOD = '#7a4a22', DARK = '#5a3a20', PLANK = '#9c6a3a', THATCH = '#c79a44', GOLD = '#e2b33c', CREAM = '#efe3c2';
 const RED = '#c23b2e', BLUE = '#2f7fb8', GREY = '#9aa1a6', SLATE = '#6f777d', FIRE = ['#f08a24', '#ffd23f'];
@@ -153,6 +153,105 @@ const beacon = () => {
   return v;
 };
 
+// ---- the ladder itself: a hill-fort ----
+// Lowest ranks: earth ramparts faced with boulders, turf on top. Middle ranks: a palisade of pointed logs
+// bound with iron. Highest ranks: the carved walls of a stave hall hung with shields. On top: the great hall.
+const BANDS = ['#4f565c', '#8a5a34', '#c8643c', '#2a8f8a', '#2f7d3a', '#2f7fb8', '#6b3fa0', '#c23b2e', '#e2b33c'];
+const TURF = '#6c9e4e', EARTH = '#97866a', DECK = '#b3976e', LOG = '#927a62', STAVE = '#9b6540', DAUB = '#d6caa6', SLAB = '#b9bdb6', IRON = '#41464b';
+const PANEL = 13; // half the width of the pale panel each wall keeps behind its sign
+/** Which kind of wall rank k has: 0 boulders, 1 palisade, 2 stave hall. */
+const tier = (k, levels) => (k < Math.ceil((levels + 1) / 3) ? 0 : k < Math.ceil(((levels + 1) * 2) / 3) ? 1 : 2);
+/** The top of block k is the floor in front of the next wall, so it matches that wall: turf, trodden earth or boards. */
+function floorOf(k, levels, x, z) {
+  const s = k >= levels ? 0 : tier(k + 1, levels), n = noise(x, k + 40, z);
+  if (s === 0) return n > 0.975 ? (noise(z, x, k) > 0.5 ? '#f1eedd' : '#edc94a') : tint(TURF, 0.93 + n * 0.13);
+  if (s === 1) return n > 0.95 ? '#8a8d86' : tint(EARTH, 0.94 + n * 0.1);
+  return tint(DECK, (0.95 + noise(x >> 2, k, 3) * 0.1) * (x % 4 === 0 ? 0.84 : 1));
+}
+function paintWall(c, { x, row, k, cx, levels }) {
+  const s = tier(k, levels), dx = x - cx, mid = dx >= -PANEL && dx < PANEL, band = BANDS[k % BANDS.length];
+  if (row === 6) return floorOf(k, levels, x, 99);
+  if (mid) { // a pale panel for the sign to hang on: dressed stone low down, limewashed daub higher up
+    if (dx === -PANEL || dx === PANEL - 1) return s ? DARK : tint(SLATE, 0.9);
+    if (row === 5) return (x >> 1) % 2 ? band : tint(s ? DAUB : SLAB, 0.92);
+    return s ? tint(DAUB, 0.95 + noise(x, row, k) * 0.07) : tint(SLAB, (0.93 + noise(x >> 2, row >> 1, k) * 0.1) * ((x + (row >> 1) * 3) % 6 === 0 ? 0.85 : 1));
+  }
+  if (s === 0) {
+    if (row === 5) return (x >> 1) % 2 ? band : tint(TURF, 0.74);
+    const r2 = (row + 1) >> 1, off = r2 % 2 ? 2 : 0, w = 4 + (r2 % 2), cell = Math.floor((x + off) / w), n = noise(cell, r2, k * 7 + 1);
+    if ((x + off) % w === 0 || (row === 0 && n > 0.7)) return '#5d5a4c'; // earth between the boulders
+    if (n > 0.9) return tint('#7f9670', row % 2 ? 0.95 : 1.05);       // a mossy one
+    return tint(mix('#8f979b', '#a09a8c', noise(cell, k, 5)), (0.84 + n * 0.26) * (row % 2 ? 0.93 : 1.05));
+  }
+  if (s === 1) {
+    const i = Math.floor(x / 3), j = ((x % 3) + 3) % 3, f = j === 0 ? 0.7 : j === 1 ? 1.1 : 0.96;
+    if (row === 5) return tint(band, j === 0 ? 0.72 : 1);
+    if (row === 3) return j === 1 ? '#7d858a' : tint(IRON, j === 0 ? 0.85 : 1.15); // an iron band, a rivet on each log
+    return tint(LOG, (0.9 + noise(i, k, 5) * 0.22) * f * (noise(x, row, k) > 0.9 ? 0.9 : 1));
+  }
+  if (row === 0) return tint(SLATE, 0.95 + noise(x >> 1, k, 2) * 0.12);
+  if (row === 5) return (x + (k % 2) * 2) % 4 < 2 ? band : '#e0d2a8';
+  return tint(STAVE, (0.92 + noise(x >> 1, k, 9) * 0.16) * (x % 2 ? 1 : 0.85));
+}
+/** A round shield, 4 by 4, in one of three plain designs: a boss, quarters, a stripe. */
+function shield(v, x, y, z, c, kind) {
+  for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {
+    if ((i === 0 || i === 3) && (j === 0 || j === 3)) continue;
+    const inner = i > 0 && i < 3 && j > 0 && j < 3;
+    v.set(x + i, y + j, z, kind === 0 ? (inner ? GOLD : c) : kind === 1 ? ((i < 2) === (j < 2) ? c : CREAM) : (j === 1 || j === 2 ? CREAM : c));
+  }
+}
+function buildFort(m) {
+  const { v, levels, cx, x0, x1, zf, yb, yt, SHOULDER } = m;
+  const green = (c) => parseInt(c.slice(3, 5), 16);
+  for (let k = 0; k <= levels; k++) {
+    const s = tier(k, levels), y = yt(k), z = zf(k), capG = green(m.cap(k)) || 1, band = m.band(k);
+    // the floor: keep the light and shade scene.js worked out, change what it is made of
+    for (let x = x0(k); x < x1(k); x++) for (let fz = z - SHOULDER - 1; fz < z - 1; fz++) {
+      const old = v.m.get(x + ',' + y + ',' + fz);
+      if (old) v.set(x, y, fz, tint(floorOf(k, levels, x, fz), green(old[3]) / capG));
+    }
+    const clear = (x) => x < cx - PANEL - 1 || x > cx + PANEL;
+    if (s === 0) { // boulders fallen at the foot of the rampart
+      for (let x = x0(k) + 1; x < x1(k) - 1; x++) if (clear(x) && noise(x >> 1, k, 77) > 0.8) v.set(x, yb(k), z, tint('#8f979b', 0.85 + noise(x, k, 78) * 0.25));
+    } else if (s === 1) { // each log is cut to a point; two stout gateposts stand by the panel
+      for (let x = Math.ceil(x0(k) / 3) * 3 + 1; x < x1(k); x += 3) if (clear(x)) v.set(x, y + 1, z - 1, tint(LOG, 1.25));
+      for (const px of [cx - PANEL - 1, cx + PANEL]) { v.box(px, yb(k), z, 1, m.WALL, 1, (bx, by) => (by === yb(k) + 3 ? IRON : DARK)); v.set(px, y + 1, z, tint(LOG, 1.25)); }
+    } else { // carved posts stand proud of the planks, with two shields in every bay
+      const posts = [];
+      for (let px = cx - PANEL - 1; px > x0(k) + 5; px -= 12) posts.push(px);
+      for (let px = cx + PANEL; px < x1(k) - 6; px += 12) posts.push(px);
+      posts.push(x0(k), x1(k) - 1);
+      for (const px of posts) { v.box(px, yb(k), z, 1, m.WALL, 1, (bx, by) => (by === yb(k) + 2 || by === yb(k) + 5 ? GOLD : by === yb(k) ? SLATE : DARK)); v.set(px, y + 1, z, GOLD); }
+      let n = k;
+      for (let px = cx - PANEL - 1 - 12; px > x0(k); px -= 12) { shield(v, px + 2, yb(k) + 2, z, band, n++ % 3); shield(v, px + 7, yb(k) + 2, z, n % 2 ? RED : BLUE, n++ % 3); }
+      for (let px = cx + PANEL; px + 12 < x1(k); px += 12) { shield(v, px + 2, yb(k) + 2, z, band, n++ % 3); shield(v, px + 7, yb(k) + 2, z, n % 2 ? RED : BLUE, n++ % 3); }
+    }
+  }
+  // the great hall along the hilltop: tarred staves hung with shields, a long shingle roof, a dragon head
+  // rearing at each end of the ridge, and a trilithon of standing stones to either side
+  const y0 = yt(levels) + 1, zF = zf(levels) - 5, half = Math.floor((x1(levels) - x0(levels)) / 2);
+  const hw = Math.max(6, Math.min(16, half - 13)), xl = cx - hw, xr = cx + hw - 1, TAR = '#74452c', RISE = 4, ridge = y0 + 5 + RISE;
+  v.box(xl, y0, zF - 1, hw * 2, 5, 1, (x, y) => {
+    const a = x < cx ? cx - 1 - x : x - cx, h = y - y0;
+    if (a < 4 && h < 4) return a === 3 || h === 3 ? GOLD : '#3a2416';               // the door, behind the crown
+    if (x === xl || x === xr || (a - 3) % 7 === 0) return h === 2 ? GOLD : DARK;   // carved posts
+    return h === 0 ? SLATE : h === 4 ? (x % 2 ? RED : CREAM) : tint(TAR, (0.95 + noise(x >> 1, 8, 9) * 0.14) * (x % 2 ? 1 : 0.86));
+  });
+  for (let a = 5, n = 0; a + 4 < hw; a += 7, n++) { shield(v, cx + a, y0, zF, n % 2 ? BLUE : RED, n % 3); shield(v, cx - a - 4, y0, zF, n % 2 ? RED : BLUE, (n + 1) % 3); }
+  for (let i = 0; i <= RISE; i++) v.box(xl - 1, y0 + 5 + i, zF - i, hw * 2 + 2, 1, 1, (x) => (i === RISE ? (x % 4 === 1 ? GOLD : DARK) : x === xl - 1 || x === xr + 1 ? DARK : i === 0 && x % 2 ? '#5f4a38' : tint((x + i * 2) % 4 < 2 ? '#7a6048' : '#947759', 0.93 + noise(x, i, 3) * 0.12)));
+  for (const d of [-1, 1]) {
+    const xe = d < 0 ? xl - 1 : xr + 1, zr = zF - RISE;
+    v.set(xe, ridge + 1, zr, DARK).set(xe + d, ridge + 1, zr, DARK).set(xe + d, ridge + 2, zr, DARK).set(xe + d * 2, ridge + 2, zr, DARK)
+      .set(xe + d, ridge + 3, zr, GOLD).set(xe + d * 2, ridge + 3, zr, GOLD).set(xe + d * 3, ridge + 3, zr, GOLD).set(xe + d * 3, ridge + 2, zr, RED);
+  }
+  if (half >= hw + 13) {
+    const st = rock('#7b848b'), topc = '#a9b1b4', zs = zF - 7;
+    const stone = (x, w, h, from = 0) => v.box(x, y0 + from, zs, w, h, 2, (bx, by, bz) => (by === y0 + from + h - 1 ? topc : st(bx, by - y0 + 4, bz)));
+    for (const tx of [x0(levels) + 1, x1(levels) - 9]) { stone(tx + 1, 2, 7); stone(tx + 5, 2, 7); stone(tx, 8, 2, 7); }
+  }
+}
+
 export default {
   id: 'north',
   name: 'Stonehenge and the Vikings',
@@ -161,12 +260,13 @@ export default {
   water: ['#2f7ea6', '#3c8eb6', '#8fcbdc'],
   reeds: ['#3f8a4a', '#7a5a34'],
   stone: ['#7f888e', '#a3abae'],
-  cap: ['#a8b0af', '#ccd3cd'],
-  bands: ['#4f565c', '#8a5a34', '#c8643c', '#2a8f8a', '#2f7d3a', '#2f7fb8', '#6b3fa0', '#c23b2e', '#e2b33c'],
+  cap: ['#6c9e4e', '#7aa658'],
+  bands: BANDS,
+  paint: paintWall,
+  build: buildFort,
   hills: ['#7d9fb4', '#86b59a'],
   sky: 'linear-gradient(#7fb9dc 0%, #b4dbea 55%, #e4f1e6 100%)',
-  // carvings: spiral, knot, longship, tree, sun wheel
-  glyphs: ['11111 00001 11101 10001 11111', '01010 11111 01010 11111 01010', '00100 01100 00100 11111 01110', '00100 01110 11111 00100 00100', '01110 10101 11111 10101 01110'],
+  glyphs: [], // no stone carvings: the walls are boulders, logs and planks, and the shields are the decoration
   props: [
     [rack, stones],
     [turfHut, logs],

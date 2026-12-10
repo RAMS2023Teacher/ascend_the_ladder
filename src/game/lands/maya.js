@@ -1,7 +1,7 @@
 // The Maya and the Inca: jungle and a limestone step pyramid on the left, the Andes with
 // farming terraces and thatched stone houses on the right. Every land is one file; see index.js.
 import { Vox, noise } from '../voxel.js';
-import { tint } from '../models.js';
+import { tint, mix } from '../models.js';
 
 const WOOD = '#7a4a22', GOLD = '#e8b93c', STONE = '#a7a596', LIME = '#d2ccb6', CREAM = '#efe3c2', RED = '#c2332e',
   JADE = '#1f9c8f', BLUE = '#2f6fb8', CLAY = '#c8643c', MAIZE = '#f0c93c', LEAF = '#3f8f3a', DARK = '#3a2a1c', THATCH = '#c9a04e',
@@ -254,6 +254,115 @@ function buildFarStela() {
   return v;
 }
 
+// ---- the ladder as a temple pyramid ----
+
+const BANDS = ['#6f7a72', '#a8703a', '#d9662b', '#1f9c8f', '#2f7d3a', '#2f6fb8', '#8a3fa0', '#c2332e', '#e8b93c'];
+const STUCCO = '#b5553a', SHADOW = '#3a3128', MOSS = '#6f9a4e', VINE = '#3f8f3a', SERPENT = '#8fa690';
+const FRET = ['111100', '100100']; // a stepped fret, two rows high: the top row, then the row below it
+const INCA = 2; // the lowest tiers are Inca masonry: big many-sided stones fitted tight, with niches
+
+/** One wall block. Rows from the foot: 0-2 a base that looks sloped, 3 a ledge, 4-5 the fret frieze, 6 the edge. */
+function paintWall(c, { x, row, k, cx, levels, stone, cap }) {
+  const d = x >= cx ? x - cx : cx - 1 - x; // the same on both sides of the stairway
+  const low = Math.max(0, 1 - k / 4), n = noise(x, row, k * 5 + 1);
+  if (row === 6) return k < 4 && noise(x >> 1, 2, k + 40) < 0.22 * low ? mix(cap, MOSS, 0.6) : c;
+  // vines hang over the edge of the lower terraces
+  if (k < 5 && d > 9) {
+    const vx = noise(x, 9, k + 20), len = 1 + Math.floor(noise(x, 8, k + 20) * 4);
+    if (vx < 0.035 + 0.05 * low && row >= 6 - len) return (row + x) % 2 ? VINE : '#4fa64a';
+  }
+  if (row >= 4) { // the frieze: the rank's colour on shaded stone
+    if (FRET[5 - row][d % 6] === '1') return tint(BANDS[k % BANDS.length], row === 4 ? 0.9 : 1);
+    return tint(stone, 0.74 + n * 0.05);
+  }
+  if (row === 3) return k < INCA ? tint(cap, 0.9) : n > 0.82 ? tint(cap, 0.86) : mix(STUCCO, stone, 0.25 + n * 0.2); // the ledge, its red paint worn
+  let col;
+  if (k < INCA) {
+    // trapezoid niches: wide at the foot, narrow at the top
+    const u = (d + 6) % 22;
+    if (d > 15 && u < 4 && (row < 2 || (u > 0 && u < 3))) return '#6a6052';
+    // many-sided stones: every course has its own widths, and the line between courses wanders
+    const split = noise(x >> 2, 3, k) > 0.5 ? 1 : 2, course = row < split ? 0 : 1;
+    const w = 4 + course + k, sx = Math.floor((x + course * 2 + k * 3) / w), edge = (x + course * 2 + k * 3) % w === 0;
+    col = tint(stone, (edge ? 0.8 : 0.84 + noise(sx, course, k + 60) * 0.3) * (row === split - 1 || row === 2 ? 0.96 : 1));
+  } else {
+    // sunk panels between plain piers, the whole base lighter towards the foot as if it sloped
+    const u = d % 12, panel = u >= 3 && u <= 9 && d > 8;
+    col = tint(stone, [1.1, 1.0, 0.84][row] * (0.96 + noise(x >> 1, row, k * 3) * 0.08) * (panel && row < 2 ? 0.88 : 1));
+  }
+  // moss gathers low down and on the lower tiers
+  if (k < 4 && noise(x >> 1, row >> 1, k + 30) < (0.3 - row * 0.07) * low) col = mix(col, MOSS, 0.55);
+  return col;
+}
+
+/** The stairway, the serpents down its sides, and the temple with its roof comb on the top terrace. */
+function buildTemple(m) {
+  const { v, levels: L, cx, WALL, DEPTH, x0, x1, zf, tint, mix, noise } = m;
+  const scale = (i) => tint(SERPENT, i % 2 ? 0.84 : 1.02);
+  for (let k = 0; k <= L; k++) {
+    const y0 = m.yb(k), z = zf(k), step = mix(m.cap(k), m.stone(k), 0.35);
+    const tread = (x, i, s) => tint(step, (i % 2 ? 0.7 : 1.06) * (0.98 + noise(x, i, k + s) * 0.04));
+    for (let x = cx - 5; x < cx + 5; x++) {
+      for (let i = 0; i < WALL - 1; i++) v.set(x, y0 + i, z, tread(x, i, 0));
+      v.set(x, y0 + WALL - 1, z - 1, tread(x, 6, 0));
+      for (let i = 0; i < 3; i++) v.set(x, y0 + i, z + 1, tread(x, i, 9));
+      // the way on across the terrace is paved in the same stripes, so the stairs read as one flight
+      if (k > 0) for (let j = 2; j < DEPTH - 1; j++) v.set(x, y0 - 1, z + j, tread(x, j + 1, 5));
+    }
+    // the low walls are the serpents' bodies, scaled, with a painted back
+    for (const x of [cx - 6, cx + 5]) {
+      for (let i = 0; i <= WALL; i++) v.set(x, y0 + i, z, i === WALL ? STUCCO : scale(i));
+      v.set(x, y0 + WALL - 1, z - 1, scale(0));
+      for (let i = 0; i < 5; i++) v.set(x, y0 + i, z + 1, i === 4 ? STUCCO : scale(i + 1));
+      if (k > 0) for (let j = 2; j < DEPTH - 1; j++) v.set(x, y0 - 1, z + j, scale(j));
+    }
+  }
+  // at the foot each serpent turns along the wall and rests its head on the ground, clear of the sign:
+  // big eyes, teeth, a red tongue and a feather crest
+  for (const side of [-1, 1]) {
+    const at = (i) => (side < 0 ? cx - 7 - i : cx + 6 + i); // i blocks out from the low wall
+    for (let i = 0; i < 6; i++) { v.set(at(i), 0, 0, scale(i)); v.set(at(i), 1, 0, i % 3 === 1 ? STUCCO : scale(i + 1)); }
+    for (let i = 6; i < 11; i++) {
+      const e = i - 6;
+      for (let y = 0; y < 4; y++) v.set(at(i), y, 0, y === 2 && (e === 1 || e === 3) ? '#2b2018' : tint(SERPENT, y === 3 ? 1.1 : 1));
+      v.set(at(i), 1, 1, tint(SERPENT, 1.06)); v.set(at(i), 0, 1, e === 0 || e === 4 ? CREAM : e === 2 ? RED : '#f6efd8');
+      v.set(at(i), 4, 0, e % 2 ? MAIZE : JADE); if (e > 0 && e < 4) v.set(at(i), 5, 0, e === 2 ? RED : JADE);
+    }
+  }
+
+  // the temple: a platform, a house with three doorways, and a tall roof comb bright with painted stucco
+  const ty = (L + 1) * WALL, zt = zf(L), lime = m.stone(L), pale = m.cap(L);
+  const half = Math.min(17, Math.floor((x1(L) - x0(L)) / 2) - 3);
+  if (half < 8) return;
+  const hw = half - 3, cw = half - 6;
+  v.box(cx - half, ty, zt - 15, half * 2, 1, 11, (x, y, z) => (z === zt - 5 ? mix(STUCCO, lime, 0.25) : tint(lime, 0.94 + noise(x, 1, z) * 0.06)));
+  v.box(cx - hw, ty + 1, zt - 13, hw * 2, 5, 6, (x, y, z) => {
+    const r = y - ty - 1, d = x >= cx ? x - cx : cx - 1 - x;
+    if (z < zt - 8) return tint(lime, 0.95);
+    if (r < 4 && d < 2) return SHADOW;                          // the middle doorway
+    if (r < 3 && d >= hw - 6 && d <= hw - 5) return SHADOW;     // one each side
+    if (r === 4) return d % 4 === 1 ? JADE : d % 4 === 3 ? MAIZE : STUCCO; // the painted band over the doors
+    if (r === 0) return STUCCO;
+    return d === 2 || d === hw - 7 || d === hw - 4 ? '#f1e8cc' : tint('#c96a4a', 0.97 + noise(x, y, 77) * 0.06);
+  });
+  v.box(cx - hw - 1, ty + 6, zt - 13, hw * 2 + 2, 1, 7, (x, y, z) => (z === zt - 7 ? pale : tint(lime, 0.86)));
+  // the roof comb, stepped in towards the top, with openings and a gold sun
+  for (let r = 0; r < 6; r++) {
+    const w = cw - (r > 4 ? 5 : r > 2 ? 2 : 0);
+    for (let x = cx - w; x < cx + w; x++) for (const z of [zt - 10, zt - 9]) {
+      const d = x >= cx ? x - cx : cx - 1 - x;
+      let c = STUCCO;
+      if (r === 0) c = tint(lime, 1.05);
+      else if (r === 5) c = d % 2 ? JADE : CREAM;
+      else if (d < 2 && r <= 3) c = r === 2 && d === 0 ? '#ffd94a' : GOLD;
+      else if (d === 2 && r === 2) c = GOLD;
+      else if (r === 4 || d === w - 1) c = d % 3 === 2 ? BLUE : CREAM;
+      else if (d > 3 && d % 3 === 2) c = r === 2 ? SHADOW : CREAM;
+      v.set(x, ty + 7 + r, z, c);
+    }
+  }
+}
+
 export default {
   id: 'maya',
   name: 'The Maya and the Inca',
@@ -261,14 +370,16 @@ export default {
   haze: '#d3e6c8',
   water: ['#2c8c88', '#39a096', '#93d8c6'],
   reeds: ['#2f7d3a', '#e8c23c'],
-  stone: ['#96958a', '#c2bda8'],
-  cap: ['#cbc8b6', '#f3edd6'],
+  stone: ['#989380', '#bdb497'],
+  cap: ['#c6c1a8', '#e9e2c6'],
   // clay, maize orange, jade, forest, Maya blue, cochineal purple, Andean red, gold
-  bands: ['#6f7a72', '#a8703a', '#d9662b', '#1f9c8f', '#2f7d3a', '#2f6fb8', '#8a3fa0', '#c2332e', '#e8b93c'],
+  bands: BANDS,
   hills: ['#6f9fa8', '#6fa97a'],
   sky: '',
-  // carvings, 5 by 5: stepped fret, sun face, maize, jaguar paw, stepped cross (chakana)
-  glyphs: ['11111 10000 10111 10101 10001', '10101 01110 11011 01110 10101', '00100 01110 01110 10101 11011', '01010 10101 01110 11111 01110', '00100 01110 11011 01110 00100'],
+  glyphs: [], // the walls carry a fret frieze instead of single carvings
+  paint: paintWall,
+  ladder: false, // a stone stairway instead
+  build: buildTemple,
   props: [
     [maize, baskets],
     [hut, cacao],

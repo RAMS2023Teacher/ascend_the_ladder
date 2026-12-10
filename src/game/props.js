@@ -19,6 +19,8 @@ const statue = () => { const v = new Vox(); v.box(0, 0, 0, 5, 2, 4, '#8f959b'); 
 const brazier = () => { const v = new Vox(); v.box(1, 0, 1, 1, 3, 1, '#4a4d52'); v.box(0, 3, 0, 3, 1, 3, '#b9853a'); v.set(1, 4, 1, FIRE[0]).set(1, 5, 1, FIRE[1]).set(0, 4, 1, FIRE[1]).set(2, 4, 1, FIRE[0]); return v; };
 const goldGate = () => { const v = obelisk('#f0dca0', GOLD); v.add(brazier(), 3, 0, 3); return v; };
 
+export const buildCamel = camel;
+
 export function buildSphinx() {
   const v = new Vox(), c = '#b9925a';
   v.box(0, 0, 0, 7, 3, 4, c); v.box(7, 0, 0, 2, 1, 1, c).box(7, 0, 3, 2, 1, 1, c);
