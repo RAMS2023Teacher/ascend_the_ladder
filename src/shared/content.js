@@ -57,6 +57,8 @@ export const QUESTS = [
 
 // Character parts. `rank` is the rung (index into RANKS) a student must reach to wear it.
 // Rewards come only from the ladder, never from grades.
+// The gear comes from across the ancient world: Egypt, Greece and Rome, China, India, the Maya and Inca, and the North.
+// Never rename or remove an id: saved looks refer to them.
 export const PARTS = {
   skin: [
     { id: 's1', name: 'Tone 1', color: '#f6d7b8' }, { id: 's2', name: 'Tone 2', color: '#e8b98a' },
@@ -67,11 +69,11 @@ export const PARTS = {
     { id: 'short', name: 'Short' }, { id: 'buzz', name: 'Buzz cut' }, { id: 'spiky', name: 'Spiky' }, { id: 'curly', name: 'Curly' },
     { id: 'afro', name: 'Afro' }, { id: 'puffs', name: 'Puffs' }, { id: 'bob', name: 'Bob' }, { id: 'long', name: 'Long' },
     { id: 'wavy', name: 'Long wavy' }, { id: 'braids', name: 'Braids' }, { id: 'pigtails', name: 'Pigtails' }, { id: 'tail', name: 'Ponytail' },
-    { id: 'bun', name: 'Bun' }, { id: 'mohawk', name: 'Mohawk' }, { id: 'none', name: 'None' },
+    { id: 'bun', name: 'Bun' }, { id: 'topknot', name: 'Topknot and pin' }, { id: 'mohawk', name: 'Mohawk' }, { id: 'none', name: 'None' },
   ],
   face: [
     { id: 'none', name: 'None' }, { id: 'mustache', name: 'Mustache' }, { id: 'goatee', name: 'Goatee' }, { id: 'sideburns', name: 'Sideburns' },
-    { id: 'beard', name: 'Beard' }, { id: 'longbeard', name: 'Long beard' }, { id: 'pharaoh', name: 'Pharaoh\u2019s beard', rank: 6 },
+    { id: 'beard', name: 'Beard' }, { id: 'longbeard', name: 'Long beard' }, { id: 'braidbeard', name: 'Braided beard' }, { id: 'pharaoh', name: 'Pharaoh\u2019s beard', rank: 6 },
   ],
   hairColor: [
     { id: 'h1', name: 'Black', color: '#2a2019' }, { id: 'h2', name: 'Brown', color: '#5b3a22' },
@@ -89,29 +91,46 @@ export const PARTS = {
     { id: 'none', name: 'No hat' },
     { id: 'band', name: 'Headband' },
     { id: 'straw', name: 'Straw hat', rank: 1 },
+    { id: 'chullo', name: 'Andes knit cap', rank: 1 },
     { id: 'bandana', name: 'Workshop bandana', rank: 2 },
+    { id: 'bamboo', name: 'Bamboo hat', rank: 2 },
     { id: 'turban', name: 'Merchant turban', rank: 3 },
+    { id: 'viking', name: 'Viking helmet', rank: 3 },
     { id: 'pith', name: 'Explorer helmet', rank: 4 },
+    { id: 'jturban', name: 'Jeweled turban', rank: 4 },
     { id: 'laurel', name: 'Laurel wreath', rank: 5 },
+    { id: 'roman', name: 'Roman helmet', rank: 5 },
     { id: 'nemes', name: 'Royal headdress', rank: 6 },
     { id: 'helm', name: 'Plumed helmet', rank: 7 },
+    { id: 'feathers', name: 'Feather headdress', rank: 7 },
     { id: 'crown', name: 'Legend’s crown', rank: 8 },
   ],
   hold: [
     { id: 'none', name: 'Empty hands' },
+    { id: 'maize', name: 'Maize' },
     { id: 'torch', name: 'Torch', rank: 1 },
+    { id: 'fan', name: 'Silk fan', rank: 1 },
     { id: 'hammer', name: 'Hammer', rank: 2 },
+    { id: 'lamp', name: 'Oil lamp', rank: 2 },
     { id: 'pouch', name: 'Coin pouch', rank: 3 },
+    { id: 'horn', name: 'Drinking horn', rank: 3 },
     { id: 'map', name: 'Treasure map', rank: 4 },
+    { id: 'lyre', name: 'Lyre', rank: 4 },
     { id: 'scroll', name: 'Scroll', rank: 5 },
+    { id: 'shield', name: 'Round shield', rank: 5 },
     { id: 'staff', name: 'Advisor’s staff', rank: 6 },
+    { id: 'lantern', name: 'Paper lantern', rank: 6 },
     { id: 'book', name: 'Book of history', rank: 7 },
+    { id: 'pfan', name: 'Peacock fan', rank: 7 },
     { id: 'scepter', name: 'Golden scepter', rank: 8 },
   ],
   cape: [
     { id: 'none', name: 'No cape' },
+    { id: 'poncho', name: 'Woven poncho', rank: 1 },
+    { id: 'toga', name: 'Toga', rank: 2 },
     { id: 'cloak', name: 'Travel cloak', rank: 3 },
     { id: 'pack', name: 'Explorer pack', rank: 4 },
+    { id: 'fur', name: 'Fur cloak', rank: 5 },
     { id: 'royal', name: 'Royal cape', rank: 6 },
     { id: 'wings', name: 'Falcon wings', rank: 7 },
     { id: 'legend', name: 'Legend’s cape', rank: 8 },
@@ -119,11 +138,15 @@ export const PARTS = {
   swag: [
     { id: 'none', name: 'None' },
     { id: 'chain', name: 'Gold chain' },
+    { id: 'garland', name: 'Flower garland' },
+    { id: 'torc', name: 'Neck ring', rank: 1 },
     { id: 'cuffs', name: 'Gold cuffs', rank: 1 },
     { id: 'shades', name: 'Shades', rank: 1 },
     { id: 'earrings', name: 'Earrings', rank: 2 },
     { id: 'ankh', name: 'Ankh amulet', rank: 2 },
+    { id: 'silk', name: 'Silk sash', rank: 2 },
     { id: 'sandals', name: 'Golden sandals', rank: 3 },
+    { id: 'jade', name: 'Jade necklace', rank: 3 },
     { id: 'sash', name: 'Champion sash', rank: 4 },
     { id: 'collar', name: 'Jeweled collar', rank: 5 },
     { id: 'bling', name: 'Full pharaoh bling', rank: 8 },
@@ -143,9 +166,14 @@ export const PARTS = {
   ],
   pet: [
     { id: 'none', name: 'No pet' },
+    { id: 'owl', name: 'Owl', rank: 1 },
     { id: 'cat', name: 'Temple cat', rank: 2 },
+    { id: 'wolf', name: 'Wolf pup', rank: 3 },
     { id: 'falcon', name: 'Falcon', rank: 4 },
+    { id: 'llama', name: 'Llama', rank: 5 },
+    { id: 'panda', name: 'Panda', rank: 6 },
     { id: 'croc', name: 'Baby crocodile', rank: 7 },
+    { id: 'dragon', name: 'Little dragon', rank: 8 },
   ],
 };
 

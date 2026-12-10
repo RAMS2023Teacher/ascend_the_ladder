@@ -29,7 +29,8 @@ a { color: var(--teal); font-weight: 700; }
 .c-leg { left: -15px; top: 66px; width: 12px; height: 22px; background: #c98d5c; border-bottom: 6px solid #5a3a20; animation: reach .6s steps(1) infinite; animation-delay: -.3s; } .c-leg.r { left: 3px; animation-delay: 0s; }
 @keyframes reach { 0% { transform: translateY(0); } 50% { transform: translateY(-12px); } }
 .dots::after { content: ''; animation: dots 1.6s steps(1) infinite; } @keyframes dots { 25% { content: '.'; } 50% { content: '..'; } 75% { content: '...'; } }
-@media (prefers-reduced-motion: reduce) { .loader * { animation: none !important; } .dots::after { content: '...'; } }
+html.calm-all .loader * { animation: none !important; } html.calm-all .dots::after { content: '...'; }
+.motion-btn { font: 14px var(--body); color: #fff3d6; background: rgba(0, 0, 0, .25); border: 2px solid rgba(255, 243, 214, .5); padding: 3px 8px; cursor: pointer; }
 
 .topbar { display: flex; align-items: center; gap: 18px; padding: 8px 18px; background: var(--wood); color: #fff3d6; border-bottom: 4px solid var(--wood-d); position: sticky; top: 0; z-index: 500; flex-wrap: wrap; }
 .brand { font-family: var(--title); line-height: .9; display: flex; flex-direction: column; }
@@ -116,7 +117,7 @@ label { display: grid; gap: 4px; font-weight: 700; margin: 10px 0; } label.check
 .sway { animation: sway 38s ease-in-out infinite alternate; }
 @keyframes sway { from { transform: translateX(calc(var(--sway) * -1)); } to { transform: translateX(var(--sway)); } }
 .haze { position: absolute; left: 0; right: 0; background: linear-gradient(rgba(255, 244, 214, 0), rgba(255, 244, 214, .6) 60%, rgba(255, 244, 214, 0)); pointer-events: none; }
-.land-name { position: absolute; right: 12px; bottom: 10px; z-index: 5; padding: .1em .6em .15em; font: 22px var(--title); color: #fff3d6; background: rgba(58, 36, 20, .78); border: 2px solid #3a2414; pointer-events: none; }
+.land-name { position: absolute; left: 12px; bottom: 10px; z-index: 5; padding: .1em .6em .15em; font: 22px var(--title); color: #fff3d6; background: rgba(58, 36, 20, .78); border: 2px solid #3a2414; pointer-events: none; }
 .reeds { position: absolute; bottom: 0; z-index: 2; pointer-events: none; }
 /* The day: 240s (DAY in board.js). Sunset at about 55%, night 66% to 88%, sunrise at the end. */
 .dusk, .night, .sky-dusk, .sky-night, .stars, .fire-night, .moon, .shooting { opacity: 0; pointer-events: none; }

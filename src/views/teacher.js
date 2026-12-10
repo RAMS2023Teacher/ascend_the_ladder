@@ -110,7 +110,7 @@ export function teacherPage(app) {
     return h('div', { class: 'stack' },
       h('div', { class: 'card' }, h('h2', {}, 'The class display'),
         h('p', {}, 'For the monitor on the wall. It shows one team at a time, takes turns between teams, and refreshes itself.'),
-        h('div', { class: 'row' }, h('button', { class: 'btn gold', onclick: () => app.go('display') }, 'Open the display'), h('span', { class: 'muted' }, 'Press F11 for full screen, Esc to come back.')),
+        h('div', { class: 'row' }, h('button', { class: 'btn gold', onclick: () => app.go('display') }, 'Open the display'), h('span', { class: 'muted' }, 'Press F11 for full screen, M to turn movement on or off, Esc to come back.')),
         h('p', { class: 'muted small' }, 'To start the monitor straight on the display, add ?view=display to the end of the app link. Add &team=Team 3 to stay on one team.')),
       h('div', { class: 'card' }, h('h2', {}, 'XP for each rung'),
         h('div', { class: 'rungs' }, cfg.ranks.map((r, i) => h('label', { class: 'rung' }, h('span', {}, r.name), mins[i])).reverse()),

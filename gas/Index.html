@@ -6,6 +6,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Jersey+25&display=swap" media="print" onload="this.media='all'">
   <?!= include_('Styles') ?>
   <script>window.ATL_PARAMS = <?!= params ?>;</script>
+  <script>try { var m = localStorage.getItem('ascend.motion'); if (m) document.documentElement.className = m === 'on' ? 'motion' : 'calm-all'; } catch (e) {}</script>
 </head>
 <body>
   <div id="app"><div class="loader"><div class="loader-view"><i class="loader-wall"></i><i class="loader-ladder"></i><i class="loader-crown"></i><div class="climber"><i class="c-arm"></i><i class="c-arm r"></i><i class="c-leg"></i><i class="c-leg r"></i><i class="c-body"></i><i class="c-head"></i></div></div><p class="boot">Climbing the ladder<span class="dots"></span></p></div></div>

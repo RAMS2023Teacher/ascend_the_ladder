@@ -230,7 +230,7 @@ export function drawLadder(host, people, cfg, opts = {}) {
   }
   host.style.background = land0.sky || '';
   host.classList.add('scene');
-  if (calm()) host.classList.add('calm');
+  host.classList.toggle('calm', calm());
   return { scene, layer };
 }
 

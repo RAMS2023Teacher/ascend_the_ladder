@@ -1,5 +1,5 @@
 // Starts the app, decides which page to show, and keeps what the server last said.
-import { h, toast } from './ui.js';
+import { h, toast, calm, setMotion } from './ui.js';
 import { call as remote } from './data/remote.js';
 import { call as local, demoUser, resetDemo, DEMO_TEACHER } from './data/local.js';
 import { joinPage, homePage, questsPage, lookPage, ladderPage } from './views/student.js';
@@ -45,6 +45,7 @@ const app = {
       ? [link('teacher', 'Teacher' + (app.waiting ? ' (' + app.waiting + ')' : '')), link('ladder', 'Ladder'), link('display', 'Display'), h('button', { class: 'nav', onclick: () => app.startPreview() }, 'Student view')]
       : app.role === 'student' ? [link('home', 'My Legend'), link('quests', 'Quests'), link('look', 'Character'), link('ladder', 'Ladder')] : [];
     const bar = h('header', { class: 'topbar' }, h('div', { class: 'brand' }, h('span', { class: 'brand-a' }, 'Ascend the Ladder'), h('span', { class: 'brand-b' }, 'of Ancient Legends')), h('nav', {}, links),
+      h('button', { class: 'motion-btn', title: 'Turn movement on or off', onclick: () => { setMotion(calm()); app.render(); } }, calm() ? 'Motion: off' : 'Motion: on'),
       demo ? h('select', { class: 'demo-as', title: 'Demo: who is signed in', onchange: (e) => { sessionStorage.setItem('ascend.as', e.target.value); location.reload(); } },
         [[demo.teacher, 'Teacher (demo)'], ['kofi@school.test', 'Kofi (student)'], ['ari@school.test', 'Ari (student)'], ['noor@school.test', 'Noor (student)'], ['someone@school.test', 'A new student']].map(([v, t]) => h('option', { value: v, selected: v === demo.user() }, t))) : null);
     if (app.preview) bar.append(h('div', { class: 'preview-bar' }, h('span', {}, 'You are seeing what a student sees, as an example student. Try anything: nothing here is saved.'),

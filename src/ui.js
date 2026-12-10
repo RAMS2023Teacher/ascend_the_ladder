@@ -58,7 +58,16 @@ export function ago(iso) {
   return days === 1 ? 'yesterday' : days + ' days ago';
 }
 
-export const calm = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Movement is on for everyone to begin with, even on a device that asks for less of it: the school's
+// Chromebooks all ask, and the teacher wants the class to see the game move. The Motion button turns
+// it off for anyone who wants it still; that choice is kept in this browser.
+const MOTION = 'ascend.motion';
+const chosen = () => { try { return localStorage.getItem(MOTION); } catch (_) { return null; } };
+export const calm = () => chosen() === 'off';
+export function setMotion(on) {
+  try { localStorage.setItem(MOTION, on ? 'on' : 'off'); } catch (_) { /* private windows: the choice lasts until the page closes */ }
+  document.documentElement.classList.toggle('motion', on); document.documentElement.classList.toggle('calm-all', !on);
+}
 
 /** The waiting screen: a block climber on a ladder that never ends. The same markup is in the two index pages, for before this code has loaded. */
 export function loading(text) {
