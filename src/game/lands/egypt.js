@@ -1,7 +1,26 @@
 // Egypt: the land of the paper poster. Every land is one file like this one; see index.js.
-import { buildPalm, buildPyramid, tint } from '../models.js';
+import { buildPalm, tint } from '../models.js';
 import { PROPS, FIRES, BANDS } from '../props.js';
 import { Vox, noise } from '../voxel.js';
+
+/**
+ * A pyramid seen from the front: courses of stone blocks, steeper than a stair, with a smooth pale
+ * casing near the top and a gold capstone. Only the front is made, so no side ledges show. n courses high.
+ */
+function buildGiza(n, stone = '#c99a56') {
+  const v = new Vox(), mid = Math.round(n * 0.8);
+  for (let i = 0; i < n; i++) {
+    const x0 = Math.round(i * 0.8), cased = i >= n * 0.72, cap = i >= n - 2;
+    const wide = Math.max(2, 2 * mid - 2 * x0);
+    for (let x = x0; x < x0 + wide; x++) {
+      const joint = (x + (i % 2) * 2) % 4 === 0; // the gaps between blocks, staggered course by course
+      const c = cap ? '#f0c64a' : cased ? tint('#ecd9a4', 0.96 + noise(x, i, 2) * 0.08) : tint(stone, (joint ? 0.86 : 1) * (0.93 + noise(x >> 1, i, 7) * 0.14));
+      v.set(x, i, -i, c); v.set(x, i, -i - 1, c);
+    }
+  }
+  v.box(mid - 1, 0, 1, 2, 3, 1, '#3a2a1a'); v.box(mid - 2, 3, 1, 4, 1, 1, tint(stone, 0.75)); // the doorway
+  return v;
+}
 
 /** The Great Sphinx, lying down and facing the viewer: paws forward, striped headcloth. 16 wide, 17 high, 26 deep. */
 function buildGreatSphinx() {
@@ -52,8 +71,10 @@ export default {
   //   boat: () => model, a boat of this land's own to sail the river in place of the plain one.
   /** What stands on the ground far behind. g: { W, FAR, behind, put(model, x, z, times) }; x runs 0..W, z from `behind` (just behind the ladder) to -FAR (the horizon). */
   far(g) {
-    g.put(buildPyramid(22, '#d8b874'), 0, -80);
-    g.put(buildPyramid(11, '#dcbd78'), Math.round(g.W * 0.2), -135);
+    // the pyramids of Giza: the great one and a small one on the left, one behind the Sphinx
+    g.put(buildGiza(26), -6, -104);
+    g.put(buildGiza(18), g.W - 34, -160); // this one rises behind the Sphinx
+    g.put(buildGiza(7), 6, -88);
     // one and a half times its model's size: each block becomes one or two across, in turn
     const sphinx = new Vox(), at = (n) => Math.floor(n * 1.5);
     for (const [x, y, z, c] of buildGreatSphinx().m.values()) sphinx.box(at(x), at(y), at(z), at(x + 1) - at(x), at(y + 1) - at(y), at(z + 1) - at(z), c);
