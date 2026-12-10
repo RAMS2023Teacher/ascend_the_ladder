@@ -31,7 +31,7 @@ createServer((req, res) => {
     return;
   }
   const clean = (v) => String(v || '').replace(/[^\w .-]/g, '').slice(0, 40);
-  const params = JSON.stringify({ view: clean(url.searchParams.get('view')), team: clean(url.searchParams.get('team')) });
+  const params = JSON.stringify({ view: clean(url.searchParams.get('view')), team: clean(url.searchParams.get('team')), land: clean(url.searchParams.get('land')) });
   const html = file('Index.html').replace(/<\?!= include_\('(\w+)'\) \?>/g, (_, n) => file(n + '.html')).replace('<?!= params ?>', params).replace('<head>', '<head>' + STUB);
   res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(html);
 }).listen(Number(process.env.PORT) || 8081, () => console.log('Packed app: http://localhost:' + (Number(process.env.PORT) || 8081)));
