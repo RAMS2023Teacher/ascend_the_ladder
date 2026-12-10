@@ -1,4 +1,4 @@
-// The ancient North: green hills with Stonehenge on one side and a Viking village on the other.
+// The ancient North: green hills, fir woods and a Viking village.
 // Every model here is seen from the front and a little above, so fronts and tops are what is built.
 import { Vox, noise } from '../voxel.js';
 import { tint, mix } from '../models.js';
@@ -11,28 +11,6 @@ const PINE = ['#2f7d46', '#3c9152', '#256b3b'];
 const rock = (base = GREY) => (x, y, z) => { const n = noise(x * 3 + 1, y * 5 + 2, z * 7 + 3); return n > 0.93 && y < 3 ? '#8a9a78' : tint(base, 0.92 + n * 0.16); };
 
 // ---- far landmarks ----
-
-/** Stonehenge: a ring of uprights carrying lintels, with taller trilithons standing inside. */
-function buildHenge() {
-  const HG = '#626b73', TOP = tint(HG, 1.14), v = new Vox(), RX = 8, RZ = 6, c = RX + 1, cz = -RZ - 1, N = 12, st = rock(HG);
-  const gap = (a) => a > 3.7 && a < 4.2; // one lintel has fallen
-  for (let t = 0; t < 240; t++) {
-    const a = (t / 240) * Math.PI * 2;
-    if (!gap(a)) v.set(Math.floor(c + RX * Math.cos(a)), 5, Math.floor(cz + RZ * Math.sin(a)), TOP);
-  }
-  for (let i = 0; i < N; i++) {
-    const a = ((i + 0.5) / N) * Math.PI * 2, x = c + RX * Math.cos(a), z = cz + RZ * Math.sin(a);
-    if (Math.abs(Math.cos(a)) > 0.8) v.box(Math.floor(x), 0, Math.round(z - 1), 1, 5, 2, st); else v.box(Math.round(x - 1), 0, Math.floor(z), 2, 5, 1, st);
-  }
-  // the great trilithons inside: the tallest in the middle
-  for (const [dx, dz, h] of [[0, -3, 9], [-4, -1, 8], [4, -1, 8]]) {
-    const x = c + dx, z = cz + dz;
-    v.box(x - 2, 0, z, 1, h, 1, st).box(x + 1, 0, z, 1, h, 1, st).box(x - 2, h, z, 4, 1, 1, TOP);
-  }
-  v.box(c - 1, 0, cz + 1, 3, 1, 1, tint(HG, 0.9)); // the altar stone
-  v.box(c + 4, 0, 3, 1, 3, 1, st);                 // the heel stone, out in front
-  return v;
-}
 
 /** A Viking longhouse, long side to the front: plank wall, thatch roof, a porch, crossed beams at the gables. */
 function buildLonghouse() {
@@ -142,7 +120,6 @@ const shields = () => {
   const disc = (x, y, c) => { v.box(x, y, 2, 3, 3, 1, (i, j) => ((i === x || i === x + 2) && (j === y || j === y + 2) ? null : c)); v.set(x + 1, y + 1, 2, GOLD); };
   disc(0, 0, RED); disc(3, 0, BLUE); disc(1, 3, '#3f8f3a'); v.box(4, 3, 2, 1, 5, 1, PLANK); v.box(4, 8, 2, 1, 2, 1, CREAM); return v;
 };
-const trilithon = () => { const v = new Vox(); v.box(0, 0, 1, 2, 6, 2, rock()).box(4, 0, 1, 2, 6, 2, rock()); v.box(0, 6, 1, 6, 1, 2, tint(GREY, 1.08)); v.set(3, 0, 0, GOLD); return v; };
 const highSeat = () => { const v = new Vox(); for (const x of [0, 5]) { v.box(x, 0, 1, 1, 8, 1, DARK); v.set(x, 8, 1, GOLD); } v.box(1, 0, 1, 4, 7, 1, (x, y) => (y === 6 ? GOLD : (x + y) % 2 ? WOOD : PLANK)); v.box(1, 0, 2, 4, 2, 2, WOOD); v.box(1, 2, 2, 4, 1, 2, RED); v.box(0, 3, 2, 1, 1, 2, DARK).box(5, 3, 2, 1, 1, 2, DARK); return v; };
 const banner = () => { const v = new Vox(); v.box(0, 0, 1, 3, 1, 3, rock(SLATE)); v.box(1, 1, 2, 1, 10, 1, WOOD); v.set(1, 11, 2, GOLD); v.box(2, 6, 2, 4, 4, 1, (x, y) => (y === 6 ? (x % 2 ? GOLD : null) : x === 5 && y === 8 ? null : RED)); v.set(3, 8, 2, GOLD).set(4, 8, 2, GOLD).set(3, 9, 2, GOLD); return v; };
 const pillar = () => { const v = new Vox(); v.box(0, 0, 0, 4, 1, 4, rock(SLATE)); v.box(1, 1, 1, 2, 8, 2, (x, y) => (y === 3 ? RED : y === 5 ? BLUE : y === 7 ? RED : y % 2 ? PLANK : WOOD)); v.box(1, 9, 1, 2, 1, 2, GOLD); v.set(0, 9, 2, GOLD).set(3, 9, 2, GOLD).set(1, 10, 2, GOLD).set(2, 10, 2, GOLD); return v; };
@@ -229,7 +206,7 @@ function buildFort(m) {
     }
   }
   // the great hall along the hilltop: tarred staves hung with shields, a long shingle roof, a dragon head
-  // rearing at each end of the ridge, and a trilithon of standing stones to either side
+  // rearing at each end of the ridge, and a war banner to either side
   const y0 = yt(levels) + 1, zF = zf(levels) - 5, half = Math.floor((x1(levels) - x0(levels)) / 2);
   const hw = Math.max(6, Math.min(16, half - 13)), xl = cx - hw, xr = cx + hw - 1, TAR = '#74452c', RISE = 4, ridge = y0 + 5 + RISE;
   v.box(xl, y0, zF - 1, hw * 2, 5, 1, (x, y) => {
@@ -245,16 +222,12 @@ function buildFort(m) {
     v.set(xe, ridge + 1, zr, DARK).set(xe + d, ridge + 1, zr, DARK).set(xe + d, ridge + 2, zr, DARK).set(xe + d * 2, ridge + 2, zr, DARK)
       .set(xe + d, ridge + 3, zr, GOLD).set(xe + d * 2, ridge + 3, zr, GOLD).set(xe + d * 3, ridge + 3, zr, GOLD).set(xe + d * 3, ridge + 2, zr, RED);
   }
-  if (half >= hw + 13) {
-    const st = rock('#7b848b'), topc = '#a9b1b4', zs = zF - 7;
-    const stone = (x, w, h, from = 0) => v.box(x, y0 + from, zs, w, h, 2, (bx, by, bz) => (by === y0 + from + h - 1 ? topc : st(bx, by - y0 + 4, bz)));
-    for (const tx of [x0(levels) + 1, x1(levels) - 9]) { stone(tx + 1, 2, 7); stone(tx + 5, 2, 7); stone(tx, 8, 2, 7); }
-  }
+  if (half >= hw + 13) for (const tx of [x0(levels) + 2, x1(levels) - 8]) v.add(banner(), tx, y0, zF - 7); // a war banner to either side
 }
 
 export default {
   id: 'north',
-  name: 'Stonehenge and the Vikings',
+  name: 'The Vikings',
   ground: ['#7fb65c', '#92c66a', '#6aa34c'],
   haze: '#d6e8d2',
   water: ['#2f7ea6', '#3c8eb6', '#8fcbdc'],
@@ -273,7 +246,7 @@ export default {
     [forge, loom],
     [stall, cart],
     [prow, shields],
-    [buildRuneStone, trilithon],
+    [buildRuneStone, rack],
     [highSeat, banner],
     [pillar, goldStone],
     [beacon, beacon],
@@ -283,8 +256,8 @@ export default {
   boat: () => buildLongship(1), // the longship sails the river in place of the plain boat
   far(g) {
     const W = g.W;
-    // left: Stonehenge on its hill, a rune stone by the path, firs behind
-    g.put(buildHenge(), Math.round(W * 0.03), -116, 2);
+    // left: huts on the hill, a rune stone by the path, firs behind
+    g.put(buildHut(RED), Math.round(W * 0.03), -116, 2); g.put(buildHut(BLUE), Math.round(W * 0.03) + 20, -128, 2);
     g.put(buildBigRuneStone(), 2, g.behind + 6);
     // right: the longhouse and a hut up the hill
     g.put(buildLonghouse(), W - 54, -150, 2);
