@@ -54,7 +54,10 @@ export default {
   far(g) {
     g.put(buildPyramid(22, '#d8b874'), 0, -80);
     g.put(buildPyramid(11, '#dcbd78'), Math.round(g.W * 0.2), -135);
-    g.put(buildGreatSphinx(), g.W - 33, -128, 2); // out in the open on the right, where the ladder does not hide it
+    // one and a half times its model's size: each block becomes one or two across, in turn
+    const sphinx = new Vox(), at = (n) => Math.floor(n * 1.5);
+    for (const [x, y, z, c] of buildGreatSphinx().m.values()) sphinx.box(at(x), at(y), at(z), at(x + 1) - at(x), at(y + 1) - at(y), at(z + 1) - at(z), c);
+    g.put(sphinx, g.W - 28, -128); // out in the open on the right, where the ladder does not hide it
     g.put(buildPalm(1), g.W - 4, g.behind - 14); g.put(buildPalm(-1), g.W - 46, g.behind + 2);
   },
 };
