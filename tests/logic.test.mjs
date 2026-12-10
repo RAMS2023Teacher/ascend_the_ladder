@@ -102,3 +102,19 @@ test('the built Apps Script files hold the same rules', { skip: !existsSync(new 
   assert.equal(box.go(s, OWNER, 'boot', {}, now()).role, 'teacher');
   assert.ok(box.reads.includes('board'));
 });
+
+test('the teacher\'s student view answers as an example student and touches nothing real', async () => {
+  const { previewCall } = await import('../src/data/preview.js');
+  const s = memory();
+  run(s, OWNER, 'addPeople', { text: 'Ari, ari@school.test, 30', team: 'Team 3' });
+  const before = JSON.stringify(s.db);
+  const boot = run(s, OWNER, 'boot');
+  const call = previewCall(boot.board, boot.cfg);
+  const b = await call('boot');
+  assert.equal(b.role, 'student');
+  assert.equal(b.cfg.ranks[b.me.rung].id, 'merchant');
+  assert.deepEqual(b.board.people.map((p) => p.name + ':' + p.xp).sort(), ['Ari:30', 'Sam (example):45']);
+  assert.equal((await call('claim', { quest: 'flag', note: 'On my desk' })).claims.filter((c) => c.status === 'pending').length, 2);
+  await assert.rejects(call('teacher'), /Only a teacher/);
+  assert.equal(JSON.stringify(s.db), before);
+});

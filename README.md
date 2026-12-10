@@ -15,7 +15,7 @@ No outside hosting or services.
 | For | What they get |
 | --- | --- |
 | Students | **My Legend** (character, rank, XP bar, satchel of treasures, adventures), **Quests** (all 27 options from the doc, sorted 5 / 10 / 20 XP), **Character** (hats, tools, capes and pets that unlock as they climb), **Ladder** (their team) |
-| Teachers | **Requests** (approve or send back, change the XP, leave a note), **Students** (import from Google Classroom or paste a list, give XP, rename, let newcomers in), **Setup** (XP per rung, team names) |
+| Teachers | **Requests** (approve or send back, change the XP, leave a note), **Students** (import from Google Classroom or paste a list, give XP, rename, let newcomers in), **Setup** (XP per rung, team names), **Student view** (click around as an example student; nothing is saved) |
 | The wall monitor | **Display**: the whole ladder for one team at a time, a spotlight on one student and their treasures, the latest adventures, and a cheer when someone climbs a rung. It refreshes itself. |
 
 Rules built in: a student's email is never sent to classmates; a self-typed name stays off the
