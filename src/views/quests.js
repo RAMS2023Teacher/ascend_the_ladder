@@ -8,31 +8,59 @@ import { characterSprite, buildPalm, buildPyramid, tint } from '../game/models.j
 import { buildBoat, buildCamel } from '../game/props.js';
 import { itemPic } from '../game/items.js';
 
-const W = 150, D = 94, PITCH = 50, FIRST = 36, GAP = 13;
+const W = 150, D = 112, PITCH = 42, FIRST = 36, GAP = 13;
 // xp, name, how far back the road runs, and where its traveller waits. Stops zig-zag so their names do not run into each other.
 const ROADS = [
-  { xp: 10, name: 'Expeditions', z: 13, start: [25, 13] },
-  { xp: 5, name: 'Short trips', z: 43, start: [25, 43] },
-  { xp: 20, name: 'Great journeys', z: 73, start: [27, 71] },
+  { xp: 10, name: 'Expeditions', by: 'by camel', z: 17, start: [26, 17] },
+  { xp: 5, name: 'Short trips', by: 'on foot', z: 52, start: [25, 52] },
+  { xp: 20, name: 'Great journeys', by: 'by ship', z: 91, start: [27, 90] },
 ];
-const coast = (x) => 59 + 2 * Math.sin(x * 0.15) + Math.sin(x * 0.4);     // where the land meets the sea
-const dunes = (x) => 28 + 2 * Math.sin(x * 0.2 + 1) + Math.sin(x * 0.55); // where the grass gives way to sand
+const coast = (x) => 71 + 2 * Math.sin(x * 0.15) + Math.sin(x * 0.4);     // where the land meets the sea
+const dunes = (x) => 34 + 2 * Math.sin(x * 0.2 + 1) + Math.sin(x * 0.55); // where the grass ends at the desert cliff
+const PORT = 21, MESA = 4;                                                // the port's ground is low; the desert stands this high above it
 
-const house = (roof) => { const v = new Vox(); v.box(0, 0, 0, 5, 3, 4, '#efe3c2'); v.box(2, 0, 3, 1, 2, 1, '#5a3a20'); v.box(0, 3, 0, 5, 1, 4, roof); v.box(1, 4, 1, 3, 1, 2, tint(roof, 0.9)); return v; };
+const house = (roof, tall = 3) => { const v = new Vox(); v.box(0, 0, 0, 5, tall, 4, '#efe3c2'); v.box(2, 0, 3, 1, 2, 1, '#5a3a20'); v.set(0, tall - 1, 3, '#7fb7d6').set(4, tall - 1, 3, '#7fb7d6'); v.box(0, tall, 0, 5, 1, 4, roof); v.box(1, tall + 1, 1, 3, 1, 2, tint(roof, 0.9)); return v; };
+const tent = (c) => { const v = new Vox(); for (let i = 0; i < 3; i++) v.box(i, i, 0, 6 - 2 * i, 1, 4, (x) => (x % 2 ? c : '#f3ead2')); v.set(2, 0, 3, '#3a2a1a').set(3, 0, 3, '#3a2a1a'); return v; };
+
+/** How high the ground stands at (x, z): the sea is -2, the shore -1, the meadow rolls, the desert is a mesa. */
+function ground(x, z) {
+  if (z >= coast(x)) return -2;
+  if (z < dunes(x)) {
+    if (x < PORT) return -1;
+    const ramp = x < PORT + 5 && Math.abs(z - 17) < 4 ? x - PORT : MESA;           // the camel road climbs here
+    return Math.min(MESA, ramp) - 1 + (Math.sin(x * 0.3 + z * 0.25) + noise(x >> 2, 8, z >> 2) > 1.55 ? 1 : 0) + (z < 4 ? 3 - z + Math.round(noise(x >> 2, 2, 3) * 2) : 0);
+  }
+  if (z > coast(x) - 3 || x < PORT) return -1;
+  return -1 + Math.max(0, Math.round(1.4 + 1.9 * Math.sin(x * 0.11 + 1) * Math.sin(z * 0.17 + 0.5)));
+}
 
 function buildMap() {
   const v = new Vox();
-  const stops = ROADS.map((r) => Array.from({ length: 9 }, (_, i) => [FIRST + i * GAP, r.z + (i % 2 ? 5 : -4)]));
+  const stops = ROADS.map((r) => Array.from({ length: 9 }, (_, i) => [FIRST + i * GAP, r.z + (i % 2 ? 6 : -5)]));
   const near = (x, z, d) => stops.some((row) => row.some(([sx, sz]) => Math.abs(sx - x) < d && Math.abs(sz - z) < d));
+  const flat = new Map(); // around a stop the ground is level, so its stone stands straight
+  stops.forEach((row, k) => { if (k < 2) row.forEach(([sx, sz]) => { const y = ground(sx, sz); for (let x = sx - 2; x <= sx + 2; x++) for (let z = sz - 2; z <= sz + 2; z++) flat.set(x + ',' + z, y); }); });
+  const top = (x, z) => (flat.has(x + ',' + z) ? flat.get(x + ',' + z) : ground(x, z));
   for (let x = 0; x < W; x++) for (let z = 0; z < D; z++) {
-    const n = noise(x >> 1, 1, z >> 1);
-    if (z >= coast(x)) v.set(x, -2, z, noise(x >> 2, 5, z) > 0.82 ? '#7cc4dc' : n > 0.55 ? '#3f97c2' : '#3489b6');
-    else if (z < dunes(x)) { v.set(x, -1, z, n > 0.9 ? '#e3c98a' : n < 0.1 ? '#d2b572' : '#dcc07e'); if (Math.sin(x * 0.3 + z * 0.2) + noise(x >> 2, 8, z >> 2) > 1.75 && !near(x, z, 5)) v.set(x, 0, z, '#e3c98a'); }
-    else v.set(x, -1, z, z > coast(x) - 2 ? '#e6d29a' : n > 0.85 ? '#9ccb72' : n < 0.12 ? '#7fb060' : '#8fbf6a');
+    const y = top(x, z), n = noise(x >> 1, 1, z >> 1), sea = z >= coast(x), sand = z < dunes(x) || z > coast(x) - 3;
+    // only what can be seen is made: the top, and the wall down to the lowest ground beside it
+    const low = Math.min(y, z + 1 < D ? top(x, z + 1) : -3, x + 1 < W ? top(x + 1, z) : -3, x > 0 ? top(x - 1, z) : -3);
+    for (let yy = low; yy <= y; yy++) {
+      let c;
+      if (sea) c = noise(x >> 2, 5, z) > 0.82 ? '#7cc4dc' : n > 0.55 ? '#3f97c2' : '#3489b6';
+      else if (yy < y) c = sand ? ((yy & 1) ? '#c0975a' : '#b3874a') : (yy === y - 1 ? '#8a6238' : '#7a5530'); // strata in the cliff, earth under the grass
+      else if (z < dunes(x) && z < 4 + (y > MESA + 2 ? 2 : 0)) c = y > MESA + 3 ? '#b98d55' : '#cfa96a';      // the far rocky ridge
+      else if (sand) c = n > 0.9 ? '#ecd39a' : n < 0.1 ? '#d2b572' : z > coast(x) - 3 ? '#e6d29a' : '#dcc07e';
+      else c = tint(n > 0.85 ? '#9ccb72' : n < 0.12 ? '#7fb060' : '#8fbf6a', 0.94 + (y + 1) * 0.05);          // higher meadow is lighter
+      v.set(x, yy, z, c);
+    }
   }
   // islands for the sea road
   stops[2].forEach(([sx, sz], i) => {
-    for (let x = sx - 5; x <= sx + 5; x++) for (let z = sz - 4; z <= sz + 4; z++) if ((x - sx) ** 2 / 26 + (z - sz) ** 2 / 14 < 1 - noise(x, 9, z) * 0.25) v.set(x, -1, z, (x - sx) ** 2 + (z - sz) ** 2 < 5 ? '#9ccb72' : '#e6d29a');
+    for (let x = sx - 5; x <= sx + 5; x++) for (let z = sz - 4; z <= sz + 4; z++) {
+      const d = (x - sx) ** 2 / 26 + (z - sz) ** 2 / 14;
+      if (d < 1 - noise(x, 9, z) * 0.25) { v.set(x, -1, z, '#e6d29a'); if (d < 0.4) v.set(x, 0, z, (x + z) % 3 ? '#8fbf6a' : '#9ccb72'); }
+    }
     if (i % 2 === 0) v.add(buildPalm(i % 4 ? 1 : -1), sx + 3, 0, sz - 3);
   });
   // the roads: worn ground on land, a dotted line on the water
@@ -42,25 +70,34 @@ function buildMap() {
       const [ax, az] = pts[s], [bx, bz] = pts[s + 1], steps = Math.abs(bx - ax) * 2;
       for (let t = 0; t <= steps; t++) {
         const x = Math.round(ax + ((bx - ax) * t) / steps), z = Math.round(az + ((bz - az) * t) / steps + Math.sin(t * 0.5) * 0.6);
-        if (k === 2) { if (t % 4 < 2 && v.has(x, -2, z) && !v.has(x, -1, z)) v.set(x, -2, z, '#d9f1f7'); }
-        else for (const dz of [0, 1]) if (v.has(x, -1, z + dz)) { v.set(x, -1, z + dz, k === 0 ? '#c09a5c' : '#c8ab72'); v.m.delete(x + ',0,' + (z + dz)); }
+        if (k === 2) { if (t % 4 < 2 && !v.has(x, -1, z)) v.set(x, -2, z, '#e6f6fa'); }
+        else for (const dz of [0, 1]) v.set(x, top(x, z + dz), z + dz, k === 0 ? ((x + dz) % 3 ? '#b48a4c' : '#a67c40') : ((x + dz) % 3 ? '#cdb078' : '#bfa068'));
       }
     }
   });
-  // a stone to stand each treasure on
-  stops.forEach((row) => row.forEach(([sx, sz]) => v.box(sx - 1, 0, sz - 1, 3, 1, 3, (x, y, z) => ((x + z) % 2 ? '#c9c2b0' : '#b8b09c'))));
-  // the port: houses, a tower with a flag, a pier
-  [[3, 24, '#c8643c'], [11, 22, '#2a8f8a'], [2, 33, '#d19a22'], [15, 34, '#c8643c'], [18, 26, '#6b3fa0']].forEach(([x, z, roof]) => v.add(house(roof), x, 0, z));
-  v.box(9, 0, 29, 3, 8, 3, '#d8c9a3'); v.box(8, 8, 28, 5, 1, 5, '#b8a57a'); v.box(10, 9, 30, 1, 4, 1, '#7a4a22'); v.box(11, 11, 30, 3, 2, 1, '#c23b2e');
-  for (let z = Math.floor(coast(20)) - 1; z < 74; z++) { v.box(19, -1, z, 3, 1, 1, z % 2 ? '#9c6a3a' : '#8a5a34'); if (z % 4 === 0) { v.set(18, -1, z, '#6b3f1d'); v.set(22, -1, z, '#6b3f1d'); v.set(18, 0, z, '#6b3f1d'); v.set(22, 0, z, '#6b3f1d'); } }
-  // far pyramids, palms on the grass, rocks in the sea
-  v.add(buildPyramid(6), 4, 0, 2); v.add(buildPyramid(5), 84, 0, 1); v.add(buildPyramid(4), 136, 0, 1);
+  // a stone to stand each treasure on, in its road's colour
+  const height = (k, sx, sz) => (k === 2 ? 1 : top(sx, sz) + 1);
+  stops.forEach((row, k) => row.forEach(([sx, sz]) => { const y = height(k, sx, sz); v.box(sx - 1, y, sz - 1, 3, 2, 3, (x, yy, z) => (yy > y ? ['#e8b93a', '#5fae5a', '#3f8fd0'][k] : (x + z) % 2 ? '#c9c2b0' : '#b8b09c')); }));
+  // the port: houses, a tower with a flag, a pier and a lighthouse on its rock
+  [[2, 46, '#c8643c', 3], [13, 45, '#2a8f8a', 3], [1, 56, '#d19a22', 4], [14, 63, '#c8643c', 3], [5, 65, '#6b3fa0', 3], [15, 54, '#c8643c', 3]].forEach(([x, z, roof, tall]) => v.add(house(roof, tall), x, 0, z));
+  v.box(8, 0, 55, 4, 7, 4, (x, y) => (y % 4 === 3 ? '#b8a57a' : '#d8c9a3')); v.box(7, 7, 54, 6, 1, 6, '#b8a57a'); v.box(10, 8, 56, 1, 4, 1, '#7a4a22'); v.box(11, 10, 56, 3, 2, 1, '#c23b2e');
+  for (let z = Math.floor(coast(20)) - 1; z < 93; z++) { v.box(19, -1, z, 3, 1, 1, z % 2 ? '#9c6a3a' : '#8a5a34'); if (z % 4 === 0) for (const x of [18, 22]) v.box(x, -2, z, 1, 3, 1, '#6b3f1d'); }
+  v.box(5, -2, 99, 7, 2, 6, (x, y, z) => ((x + z) % 2 ? '#8f959b' : '#a3a9af')); v.box(7, 0, 101, 3, 8, 3, (x, y) => (y % 4 < 2 ? '#f4f1e6' : '#c23b2e')); v.box(6, 8, 100, 5, 1, 5, '#5a4a3a'); v.box(7, 9, 101, 3, 2, 3, '#ffe27a'); v.box(7, 11, 101, 3, 1, 3, '#c23b2e');
+  // the desert: pyramids at the back, a camp and an oasis; palms and wheat on the meadow; rocks in the sea
+  [[40, 9], [92, 11], [132, 8]].forEach(([x, n]) => v.add(buildPyramid(n), x, top(x + n, 5) + 1, 8));
+  [[70, 6, '#c8643c'], [118, 26, '#2a8f8a'], [84, 27, '#6b3fa0']].forEach(([x, z, c]) => { if (!near(x + 3, z + 2, 7)) v.add(tent(c), x, top(x + 3, z + 2) + 1, z); });
+  for (let x = 104; x < 110; x++) for (let z = 4; z < 8; z++) if ((x - 107) ** 2 + (z - 6) ** 2 * 2 < 9) v.set(x, top(x, z), z, '#4aa3c7');
+  v.add(buildPalm(1), 110, top(110, 5) + 1, 5); v.add(buildPalm(-1), 101, top(101, 7) + 1, 7);
   for (let i = 0; i < 16; i++) {
-    const x = 26 + Math.floor(noise(i, 1, 77) * (W - 32)), z = Math.floor(dunes(x) + 2 + noise(i, 2, 77) * (coast(x) - dunes(x) - 6));
-    if (!near(x, z, 9)) v.add(buildPalm(i % 2 ? 1 : -1), x, 0, z);
+    const x = 26 + Math.floor(noise(i, 1, 77) * (W - 32)), z = Math.floor(dunes(x) + 3 + noise(i, 2, 77) * (coast(x) - dunes(x) - 8));
+    if (!near(x, z, 9)) v.add(buildPalm(i % 2 ? 1 : -1), x, top(x, z) + 1, z);
   }
-  for (let i = 0; i < 9; i++) { const x = 30 + Math.floor(noise(i, 3, 55) * (W - 36)), z = 63 + Math.floor(noise(i, 4, 55) * 23); if (!near(x, z, 9) && z > coast(x) + 1) { v.box(x, -2, z, 2, 2, 2, '#8f959b'); v.set(x, 0, z, '#a3a9af'); } }
-  return { v, stops };
+  for (let i = 0; i < 5; i++) { // little fields of wheat
+    const x = 30 + Math.floor(noise(i, 6, 31) * (W - 44)), z = Math.floor(dunes(x) + 5 + noise(i, 7, 31) * 22);
+    if (!near(x + 3, z + 2, 8)) for (let a = 0; a < 7; a++) for (let b = 0; b < 4; b++) v.set(x + a, top(x + a, z + b) + 1, z + b, a % 2 ? '#e3c14e' : '#d4ad3a');
+  }
+  for (let i = 0; i < 10; i++) { const x = 30 + Math.floor(noise(i, 3, 55) * (W - 36)), z = 76 + Math.floor(noise(i, 4, 55) * 32); if (!near(x, z, 9) && z > coast(x) + 1) { v.box(x, -2, z, 2, 2, 2, '#8f959b'); v.set(x, 0, z, '#a3a9af'); } }
+  return { v, stops, height, top };
 }
 
 /** The map. opts: { waiting: Set of quest ids, open(quest) }. */
@@ -71,7 +108,7 @@ export function questMap(app, opts) {
     const width = host.clientWidth;
     if (!width || width === last) return;
     last = width;
-    const scale = width / W, { v, stops } = buildMap();
+    const scale = width / W, { v, stops, height, top } = buildMap();
     const r = render(v, { scale, yaw: 0, pitch: PITCH, grain: 0.04, pad: 0 });
     r.canvas.className = 'qmap-land';
     const layer = h('div', { class: 'qmap-layer' + (calm() ? ' calm' : ''), style: { fontSize: scale + 'px' } });
@@ -79,17 +116,17 @@ export function questMap(app, opts) {
     const place = (el, at) => { el.style.left = at[0] + 'px'; el.style.top = at[1] + 'px'; return el; };
 
     ROADS.forEach((road, k) => {
-      const here = r.at(road.start[0] + 0.5, k === 2 ? -1 : 0, road.start[1] + 0.5);
+      const here = r.at(road.start[0] + 0.5, k === 2 ? -1 : top(road.start[0], road.start[1]) + 1, road.start[1] + 0.5);
       // who travels this road: the student on foot, a camel, a ship
       let mover;
       if (k === 1) { const s = characterSprite(app.me.look, { scale: scale * 0.32, yaw: 24 }); mover = sprite(s.canvas, s.feet, 'walker'); }
       else { const m = render(k === 0 ? buildCamel() : buildBoat(), { scale: scale * (k === 0 ? 0.75 : 0.7), yaw: k === 0 ? 0 : -14, pitch: PITCH - 14, grain: 0.05 }); mover = sprite(m.canvas, m.at(k === 0 ? 2.5 : 6, 0, 1), k === 0 ? 'camel' : 'ship'); }
       layer.append(place(mover, here));
-      layer.append(place(h('div', { class: 'road-sign' }, h('span', { class: 'xp-chip' }, road.xp + ' XP'), ' ', road.name), [r.at(11, 0, road.start[1])[0], here[1] - 2 * scale]));
+      layer.append(place(h('div', { class: 'road-sign r' + road.xp }, h('span', { class: 'road-xp' }, road.xp + ' XP'), h('span', { class: 'road-name' }, road.name, h('small', {}, road.by))), [r.at(k === 2 ? 12 : 11, 0, road.start[1])[0], r.at(11, 0, [20, 38, 78][k])[1]]));
       QUESTS.filter((q) => q.xp === road.xp).slice(0, 9).forEach((q, i) => {
-        const at = r.at(stops[k][i][0] + 0.5, k === 2 ? 0 : 1, stops[k][i][1] + 0.5);
+        const at = r.at(stops[k][i][0] + 0.5, height(k, stops[k][i][0], stops[k][i][1]) + 2, stops[k][i][1] + 0.5);
         const got = app.me.items[q.id] || 0, waiting = opts.waiting.has(q.id);
-        const stop = h('button', { class: 'stop' + (waiting ? ' waiting' : got ? ' done' : ''), title: q.name, onclick: () => {
+        const stop = h('button', { class: 'stop r' + road.xp + (waiting ? ' waiting' : got ? ' done' : ''), title: q.name, onclick: () => {
           if (calm()) return opts.open(q);
           place(mover, [at[0], at[1] + 0.5 * scale]); mover.classList.add('going');
           setTimeout(() => { mover.classList.remove('going'); opts.open(q); }, 750);

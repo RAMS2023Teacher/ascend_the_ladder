@@ -68,6 +68,7 @@ export function questsPage(app) {
     QUESTS.filter((q) => q.xp === xp).map((q) => h('button', { class: 'quest' + (waiting.has(q.id) ? ' waiting' : ''), onclick: () => questModal(app, q, waiting.has(q.id)) },
       itemPic(q.id, 'quest-icon'),
       h('span', { class: 'quest-name' }, q.name),
+      h('span', { class: 'quest-xp' }, '+' + xp + ' XP'),
       waiting.has(q.id) ? h('span', { class: 'quest-mark' }, '⏳') : app.me.items[q.id] ? h('span', { class: 'quest-mark' }, '✓' + (app.me.items[q.id] > 1 ? '×' + app.me.items[q.id] : '')) : null)));
   // the same quests two ways: a map to travel, or a plain list
   const asList = sessionStorage.getItem('ascend.quests') === 'list';
