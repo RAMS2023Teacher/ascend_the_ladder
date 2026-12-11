@@ -375,6 +375,7 @@ export default {
   // clay, maize orange, jade, forest, Maya blue, cochineal purple, Andean red, gold
   bands: BANDS,
   hills: ['#6f9fa8', '#6fa97a'],
+  about: 'The Maya built stone cities in the rainforests of Central America and studied the stars. Far to the south, the Inca ruled an empire along the Andes mountains, joined by roads and rope bridges.',
   sign: { face: ['#2f9a80', '#1f7460'], edge: '#0f3f35', ink: '#fff6d8', glow: '#0f3f35' }, // jade
   sky: '',
   glyphs: [], // the walls carry a fret frieze instead of single carvings
@@ -397,12 +398,12 @@ export default {
   far(g) {
     const W = g.W, px = Math.round(W * 0.235) - 28;
     // the jungle side: the pyramid rises out of the trees far back, where the ladder does not hide it; stelae nearer
-    g.put(buildCastillo(), px, -150);
+    g.put(buildCastillo(), px, -150, 1, ['El Castillo', 'This Maya pyramid at Chichén Itzá has 365 steps in all, one for each day of the year.']);
     [[-3, 6, -142], [7, 5, -138], [16, 6, -141], [24, 4, -137], [-1, 8, -160], [px + 60, 6, -146]].forEach(([x, s, z], i) => g.put(buildJungleTree(s, i), x < 0 ? x + 2 : x, z));
-    g.put(buildFarStela(), 2, g.behind - 6); g.put(buildFarStela(), 13, g.behind - 24);
+    g.put(buildFarStela(), 2, g.behind - 6, 1, ['Stela', 'The Maya carved tall stones called stelae with pictures of their kings and dates from their calendar.']); g.put(buildFarStela(), 13, g.behind - 24);
     g.put(buildJungleTree(6, 7), 4, g.behind - 34); g.put(buildJungleTree(5, 8), 22, g.behind - 44);
     // the mountain side: the peak and its terraces, llamas on the grass before them
-    g.put(buildAndes(), W - 62, -100);
-    g.put(buildFarLlama('#f1e9d6', RED), W - 15, g.behind - 8); g.put(buildFarLlama('#9a6a3e', '#8a3fa0'), W - 21, -96);
+    g.put(buildAndes(), W - 62, -100, 1, ['Machu Picchu', 'The Inca built this city high in the Andes around 1450. Its stones fit together so well that no mortar was needed.']);
+    g.put(buildFarLlama('#f1e9d6', RED), W - 15, g.behind - 8, 1, ['Llama', 'Llamas carried loads along the Inca’s mountain roads. The Inca had no horses and no carts.']); g.put(buildFarLlama('#9a6a3e', '#8a3fa0'), W - 21, -96);
   },
 };

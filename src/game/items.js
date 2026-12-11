@@ -36,6 +36,13 @@ export const ITEM_ART = {
   autopsy: ['.c...c.', '.cs.sc.', '.cscsc.', '.cscsc.', '.cscsc.', '.cscsc.', '.ccccc.', 'ccccccc'],
   mrnicky: ['y.....y', 'y.....y', 'yy...yy', '.ycwcy.', '.ycwcy.', '.ycwcy.', '.yyyyy.', '..yyy..'],
   horses: ['...nn....', '..nnnn...', '.nnknnn..', 'nnnnnnnn.', 'nnn.nnnn.', '....nnnn.', '...nnnnn.', '..nnnnnn.', '.yyyyyyy.'],
+  // digital voyages
+  earth: ['..bbbbb..', '.bbggbbb.', 'bbgggbbbb', 'bggggbgbb', 'bbggbbggb', 'bbbgbbgbb', '.bbbbbbb.', '..bbbbb..', '...nnn...'],
+  museum3d: ['...lll...', '..lwlll..', '.lwllbll.', 'lllllbbll', '.llbbbll.', '..lbbbl..', '...lbl...', '....l....'],
+  walk: ['..nnn....', '..nmn....', '..nmn....', '..nmnn...', '..nmmnnn.', '..nmmmmn.', '..kkkkkk.'],
+  build3d: ['...rrr...', '...rrr...', '..bbbyyy.', '..bbbyyy.', 'gggooouuu', 'gggooouuu'],
+  replica: ['.bybybyb.', 'byyyyyyyb', 'byyyyyyyb', 'bykyyykyb', 'byyyyyyyb', '.yyykyyy.', '..yyyyy..', '...bbb...', '...byb...'],
+  tourguide: ['...nnn...', '....n....', '..rrrrr..', '.rryyyrr.', '.ryyfyyr.', '.rryyyrr.', '..rrrrr..', '...yyy...'],
   // for XP given without a quest
   star: ['....y....', '...yyy...', 'yyyyyyyyy', '.yyyyyyy.', '..yyyyy..', '.yyy.yyy.', '.y.....y.'],
 };

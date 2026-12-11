@@ -359,6 +359,7 @@ export default {
   cap: ['#cdbf9d', '#e2d6b6'],               // paved terraces, a shade darker than the marble columns
   bands: BANDS,
   hills: ['#7ea6c9', '#93b89a'],
+  about: 'Rome began as a small city in Italy and grew into an empire around the whole Mediterranean Sea. Romans were great builders of roads, arches and aqueducts.',
   sign: { face: ['#ffffff', '#dfe3ea'], edge: '#7c8494', ink: '#1d2f5c', glow: 'rgba(255, 255, 255, .7)' }, // carved marble, deep blue letters
   sky: 'linear-gradient(#3f95cf 0%, #86c6e2 38%, #d3e9de 70%, #f2e8c2 100%)',
   glyphs: [],                                // no carvings: the walls are arcades and colonnades instead
@@ -378,10 +379,10 @@ export default {
   tree: pine,
   far(g) {
     const W = g.W;
-    g.put(aqueduct(W + 8), -4, -152);
-    g.put(acropolis(), 12, -115);
-    g.put(arena(), W - 45, -80);
-    g.put(arch(), 4, g.behind - 6);
+    g.put(aqueduct(W + 8), -4, -152, 1, ['Aqueduct', 'Aqueducts carried fresh water into Roman cities from many miles away. The water flowed down a gentle slope the whole way, with no pumps.']);
+    g.put(acropolis(), 12, -115, 1, ['Temple', 'Romans built temples with rows of columns, a style they learned from the Greeks. Inside stood a statue of the god.']);
+    g.put(arena(), W - 45, -80, 1, ['The Colosseum', 'This arena in Rome held about 50,000 people. They came to watch gladiators, and it had 80 entrances so the crowd could get in quickly.']);
+    g.put(arch(), 4, g.behind - 6, 1, ['Triumphal arch', 'Romans built great arches to celebrate a victory. The army marched through in a parade called a triumph.']);
     // cypresses and pines in the corners, an olive grove below the rock
     for (const [x, z, t] of [[W - 4, g.behind - 2, 11], [W - 9, g.behind - 7, 9], [24, g.behind - 12, 10], [1, g.behind - 14, 9]]) g.put(cypress(t), x, z);
     g.put(pine(-1), W - 18, g.behind - 2); g.put(pine(1), 30, g.behind - 30);

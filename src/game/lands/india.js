@@ -287,6 +287,7 @@ export default {
   cap: ['#dcaa82', '#f7eedd'],               // pink sandstone paving below, white marble above
   bands: BANDS,
   hills: ['#6fa3b8', '#8dbb8f'],
+  about: 'One of the first civilizations grew along the Indus River about 4,500 years ago, with planned cities and drains. Later, great empires like the Maurya and Gupta ruled India.',
   sign: { face: ['#fff6e6', '#f0dcc0'], edge: '#b3262f', ink: '#7a1626', glow: 'rgba(255, 255, 255, .6)' }, // marble inlaid with red
   sky: 'linear-gradient(#2f8fc8 0%, #63b5da 55%, #bfe3df 100%)',
   // no carvings (glyphs): the walls are arcades, painted by paintWall
@@ -310,11 +311,11 @@ export default {
     // the tomb stands to the right, where its dome rises between the ladder and the edge; the tower to the left
     const tx = g.W - 56;
     g.put(buildGarden(58, 34), tx - 4, -116);
-    g.put(buildTaj(), tx, -142, 2);
+    g.put(buildTaj(), tx, -142, 2, ['The Taj Mahal', 'Emperor Shah Jahan built it in the 1600s as a tomb for his wife, Mumtaz Mahal. It is much newer than ancient India, but it is India’s most famous building.']);
     g.put(buildFort(34), Math.round(g.W * 0.3), -168, 2);
-    g.put(buildMinar(), Math.round(g.W * 0.235) - 4, -140);
-    g.put(buildStupa(), Math.round(g.W * 0.1) - 24, -133, 2);
-    g.put(buildElephant(), g.W - 24, g.behind - 6, 2);
+    g.put(buildMinar(), Math.round(g.W * 0.235) - 4, -140, 1, ['Stone tower', 'The Qutb Minar in Delhi is a red sandstone tower about 240 feet tall. It was begun around the year 1200.']);
+    g.put(buildStupa(), Math.round(g.W * 0.1) - 24, -133, 2, ['Stupa', 'A stupa is a great dome built to hold Buddhist relics. The Great Stupa at Sanchi was begun by Emperor Ashoka more than 2,200 years ago.']);
+    g.put(buildElephant(), g.W - 24, g.behind - 6, 2, ['Elephant', 'People in India have trained elephants for thousands of years, for heavy work, for parades and for war.']);
     g.put(buildElephant(SAFFRON), 3, g.behind - 2);
     g.put(buildMango(1), -3, g.behind - 22); g.put(buildMango(-1), g.W - 7, g.behind - 30);
   },

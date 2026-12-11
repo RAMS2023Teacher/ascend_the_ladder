@@ -238,6 +238,7 @@ export default {
   paint: paintWall,
   build: buildFort,
   hills: ['#7d9fb4', '#86b59a'],
+  about: 'The Vikings came from Scandinavia. From about 800 to 1050 they sailed their longships to trade, raid and explore, and they reached North America about 1,000 years ago.',
   sign: { face: ['#4d3525', '#33231a'], edge: '#d9a93a', ink: '#f6e7c0', glow: '#120b07' }, // tarred oak with a gold rim
   wood: ['#3f2c1f', '#b08a5a'],              // a dark ladder with pale ash rungs
   sky: 'linear-gradient(#7fb9dc 0%, #b4dbea 55%, #e4f1e6 100%)',
@@ -259,10 +260,10 @@ export default {
   far(g) {
     const W = g.W;
     // left: huts on the hill, a rune stone by the path, firs behind
-    g.put(buildHut(RED), Math.round(W * 0.03), -116, 2); g.put(buildHut(BLUE), Math.round(W * 0.03) + 20, -128, 2);
-    g.put(buildBigRuneStone(), 2, g.behind + 6);
+    g.put(buildHut(RED), Math.round(W * 0.03), -116, 2, ['Farm huts', 'Most Vikings were farmers, not raiders. They grew barley and kept cattle, sheep and pigs.']); g.put(buildHut(BLUE), Math.round(W * 0.03) + 20, -128, 2);
+    g.put(buildBigRuneStone(), 2, g.behind + 6, 1, ['Rune stone', 'Vikings carved stones with letters called runes, often in memory of someone in the family. Thousands still stand in Sweden.']);
     // right: the longhouse and a hut up the hill
-    g.put(buildLonghouse(), W - 54, -150, 2);
+    g.put(buildLonghouse(), W - 54, -150, 2, ['Longhouse', 'A Viking family lived in one long room, cooking and sleeping around a fire in the middle. Animals were often kept at one end.']);
     g.put(buildHut(BLUE), W - 50, -122, 2);
     // fir woods along the horizon and at the edges
     const firs = [[0.25, -150, 2], [0.3, -160, 2], [0.34, -156, 1], [0.38, -166, 2], [0.62, -166, 2], [0.68, -162, 1], [0.97, -100, 2], [0.93, -60, 1], [0.005, -76, 2], [0.07, -84, 1], [0.0, -160, 1]];

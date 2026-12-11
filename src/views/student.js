@@ -63,19 +63,20 @@ function claimRow(app, c) {
 
 export function questsPage(app) {
   const waiting = new Set(app.me.claims.filter((c) => c.status === 'pending').map((c) => c.quest));
-  const tier = (xp, title) => h('div', { class: 'tier t' + xp },
-    h('h2', {}, h('span', { class: 'xp-chip' }, xp + ' XP'), ' ', title),
-    QUESTS.filter((q) => q.xp === xp).map((q) => h('button', { class: 'quest' + (waiting.has(q.id) ? ' waiting' : ''), onclick: () => questModal(app, q, waiting.has(q.id)) },
+  const tier = (key, tag, title, list) => h('div', { class: 'tier t' + key },
+    h('h2', {}, h('span', { class: 'xp-chip' }, tag), ' ', title),
+    list.map((q) => h('button', { class: 'quest' + (waiting.has(q.id) ? ' waiting' : ''), onclick: () => questModal(app, q, waiting.has(q.id)) },
       itemPic(q.id, 'quest-icon'),
       h('span', { class: 'quest-name' }, q.name),
-      h('span', { class: 'quest-xp' }, '+' + xp + ' XP'),
+      h('span', { class: 'quest-xp' }, '+' + q.xp + ' XP'),
       waiting.has(q.id) ? h('span', { class: 'quest-mark' }, '⏳') : app.me.items[q.id] ? h('span', { class: 'quest-mark' }, '✓' + (app.me.items[q.id] > 1 ? '×' + app.me.items[q.id] : '')) : null)));
   // the same quests two ways: a map to travel, or a plain list
   const asList = sessionStorage.getItem('ascend.quests') === 'list';
   const pick = (list, label) => h('button', { class: 'btn small' + (asList === list ? ' gold' : ''), onclick: () => { sessionStorage.setItem('ascend.quests', list ? 'list' : 'map'); app.render(); } }, label);
   return h('div', {},
     h('div', { class: 'row lead-row' }, h('p', { class: 'lead' }, 'Finished your classwork? Pick a quest, do it, then tell your teacher.'), pick(false, 'Map'), pick(true, 'List')),
-    asList ? h('div', { class: 'tiers' }, tier(5, 'Short trips'), tier(10, 'Expeditions'), tier(20, 'Great journeys'))
+    asList ? h('div', { class: 'tiers' }, ...[[5, 'Short trips'], [10, 'Expeditions'], [20, 'Great journeys']].map(([xp, title]) => tier(xp, xp + ' XP', title, QUESTS.filter((q) => q.xp === xp && !q.kind))),
+        tier('d', '3D', 'Digital voyages', QUESTS.filter((q) => q.kind === 'digital')))
       : questMap(app, { waiting, open: (q) => questModal(app, q, waiting.has(q.id)) }));
 }
 
@@ -105,6 +106,10 @@ export function lookPage(app) {
   const me = app.me, cfg = app.cfg;
   const look = Object.assign({}, me.look);
   const page = h('div', { class: 'cols' });
+  // one true thing about the real object, for the part picked last
+  const fact = h('div', { class: 'fact' });
+  const tell = (p) => fact.replaceChildren(...(p && p.note ? [h('strong', {}, p.name), p.note] : ['Parts marked ? have a story. Pick one to read it.']));
+  tell();
   const draw = () => {
     const changed = JSON.stringify(look) !== JSON.stringify(app.me.look);
     page.querySelector('.save').disabled = !changed;
@@ -113,8 +118,8 @@ export function lookPage(app) {
   const group = ([slot, label]) => h('div', { class: 'group' }, h('h3', {}, label),
     h('div', { class: 'parts' }, PARTS[slot].map((p) => {
       const locked = (p.rank || 0) > me.rung;
-      const b = h('button', { class: 'part' + (p.color ? ' swatch' : '') + (locked ? ' locked' : ''), 'data-slot': slot, 'data-id': p.id, disabled: locked,
-        title: locked ? 'Reach ' + cfg.ranks[p.rank].name : p.name, onclick: () => { look[slot] = p.id; draw(); } });
+      const b = h('button', { class: 'part' + (p.color ? ' swatch' : '') + (locked ? ' locked' : '') + (p.note ? ' has-note' : ''), 'data-slot': slot, 'data-id': p.id, disabled: locked,
+        title: locked ? 'Reach ' + cfg.ranks[p.rank].name : p.name, onclick: () => { look[slot] = p.id; tell(p); draw(); } });
       if (p.color) b.append(h('span', { class: 'dot', style: { background: p.color } }));
       else if (p.id !== 'none') {
         // a small picture of this choice on the student's own character, with nothing else in the way
@@ -128,7 +133,7 @@ export function lookPage(app) {
   page.append(
     h('div', { class: 'card hero sticky' }, turning(() => look), h('h1', {}, me.name), h('p', { class: 'rank-name' }, cfg.ranks[me.rung].name),
       h('button', { class: 'btn gold big save', onclick: (e) => busy(e.target, async () => { app.me = await app.call('saveLook', { look }); toast('Saved!'); draw(); }) }, 'Save my look'),
-      h('p', { class: 'muted' }, 'Climb the ladder to unlock more.')),
+      h('p', { class: 'muted' }, 'Climb the ladder to unlock more.'), fact),
     h('div', { class: 'card' }, SLOTS.map(group)));
   draw();
   return page;

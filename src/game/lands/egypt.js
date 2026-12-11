@@ -53,6 +53,7 @@ export default {
   cap: ['#e6c88a', '#fff2c4'],               // the terraces: bottom rank, top rank
   bands: BANDS,                              // the painted band under each terrace's edge, bottom rank to top
   hills: ['#7fb5c6', '#a9c9bd'],             // the far mountains: back row, front row
+  about: 'Egypt grew along the Nile River. Every year the river flooded and left rich soil, so people could farm in the middle of a desert. Pharaohs ruled for about 3,000 years.',
   sign: { face: ['#f6e7b8', '#e4c98a'], edge: '#7a4a22', ink: '#3a2414', glow: 'rgba(255, 255, 255, .5)' }, // rank signs: papyrus with dark ink
   wood: ['#6b3f1d', '#9c6a3a'],              // the ladder's rails and rungs
   sky: '',                                   // a CSS gradient for the day sky, or '' for the usual one
@@ -71,17 +72,19 @@ export default {
   //   build(m) to add or replace blocks with m.v.set / m.v.box, where m = { v, levels, W, cx, WALL, DEPTH,
   //     SHOULDER, x0, x1, zf, yb, yt, stone(k), cap(k), band(k), tint, mix, noise }.
   //   boat: () => model, a boat of this land's own to sail the river in place of the plain one.
+  //   about: a few sentences on this land, shown from the ? beside its name. A fifth argument to g.put, [name, text],
+  //     makes that landmark tappable on the student's ladder.
   //   sign: { face: [top, bottom], edge, ink, glow } colours the rank signs; wood: [rails, rungs] the ladder.
   /** What stands on the ground far behind. g: { W, FAR, behind, put(model, x, z, times) }; x runs 0..W, z from `behind` (just behind the ladder) to -FAR (the horizon). */
   far(g) {
     // the pyramids of Giza: the great one and a small one on the left, one behind the Sphinx
-    g.put(buildGiza(26), -6, -104);
-    g.put(buildGiza(18), g.W - 34, -160); // this one rises behind the Sphinx
+    g.put(buildGiza(26), -6, -104, 1, ['The Great Pyramid', 'Built for Pharaoh Khufu about 4,500 years ago from more than two million stone blocks. It was the tallest building on Earth for nearly 4,000 years.']);
+    g.put(buildGiza(18), g.W - 34, -160, 1, ['Khafre’s Pyramid', 'The pyramids were once covered in smooth white stone. Khafre’s pyramid still has some of it at the top.']); // this one rises behind the Sphinx
     g.put(buildGiza(7), 6, -88);
     // one and a half times its model's size: each block becomes one or two across, in turn
     const sphinx = new Vox(), at = (n) => Math.floor(n * 1.5);
     for (const [x, y, z, c] of buildGreatSphinx().m.values()) sphinx.box(at(x), at(y), at(z), at(x + 1) - at(x), at(y + 1) - at(y), at(z + 1) - at(z), c);
-    g.put(sphinx, g.W - 28, -128); // out in the open on the right, where the ladder does not hide it
+    g.put(sphinx, g.W - 28, -128, 1, ['The Great Sphinx', 'A lion’s body with a king’s head, carved from one piece of rock. It is about 240 feet long and has guarded the pyramids for 4,500 years.']); // out in the open on the right, where the ladder does not hide it
     g.put(buildPalm(1), g.W - 4, g.behind - 14); g.put(buildPalm(-1), g.W - 46, g.behind + 2);
   },
 };

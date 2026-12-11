@@ -10,16 +10,22 @@ import { itemPic } from '../game/items.js';
 
 const W = 150, D = 112, PITCH = 42, FIRST = 36, GAP = 13;
 // xp, name, how far back the road runs, and where its traveller waits. Stops zig-zag so their names do not run into each other.
+// The fourth road is for the digital quests of any XP: it runs along the highland at the back, by flying carpet.
 const ROADS = [
-  { xp: 10, name: 'Expeditions', by: 'by camel', z: 17, start: [26, 17] },
-  { xp: 5, name: 'Short trips', by: 'on foot', z: 52, start: [25, 52] },
-  { xp: 20, name: 'Great journeys', by: 'by ship', z: 91, start: [27, 90] },
+  { id: 10, tag: '10 XP', name: 'Expeditions', by: 'by camel', z: 17, start: [26, 17], gap: GAP, quests: () => QUESTS.filter((q) => q.xp === 10 && !q.kind) },
+  { id: 5, tag: '5 XP', name: 'Short trips', by: 'on foot', z: 52, start: [25, 52], gap: GAP, quests: () => QUESTS.filter((q) => q.xp === 5 && !q.kind) },
+  { id: 20, tag: '20 XP', name: 'Great journeys', by: 'by ship', z: 91, start: [27, 90], gap: GAP, quests: () => QUESTS.filter((q) => q.xp === 20 && !q.kind) },
+  { id: 'd', tag: '3D', name: 'Digital voyages', by: 'by flying carpet', z: -15, start: [26, -15], gap: 20, quests: () => QUESTS.filter((q) => q.kind === 'digital') },
 ];
+const BACK = -27, HIGH = 7; // the highland runs from z = BACK to 0 and stands this high
 const coast = (x) => 71 + 2 * Math.sin(x * 0.15) + Math.sin(x * 0.4);     // where the land meets the sea
 const dunes = (x) => 34 + 2 * Math.sin(x * 0.2 + 1) + Math.sin(x * 0.55); // where the grass ends at the desert cliff
 const PORT = 21, MESA = 4;                                                // the port's ground is low; the desert stands this high above it
 
 const house = (roof, tall = 3) => { const v = new Vox(); v.box(0, 0, 0, 5, tall, 4, '#efe3c2'); v.box(2, 0, 3, 1, 2, 1, '#5a3a20'); v.set(0, tall - 1, 3, '#7fb7d6').set(4, tall - 1, 3, '#7fb7d6'); v.box(0, tall, 0, 5, 1, 4, roof); v.box(1, tall + 1, 1, 3, 1, 2, tint(roof, 0.9)); return v; };
+const carpet = () => { const v = new Vox(); v.box(0, 0, 0, 7, 1, 4, (x, y, z) => (x === 0 || x === 6 ? '#e8b93a' : z === 0 || z === 3 ? '#b03a6a' : (x + z) % 2 ? '#7a4fc0' : '#9a6fe0')); return v; };
+const column = (tall) => { const v = new Vox(); v.box(0, 0, 0, 3, 1, 3, '#d9d4e6'); v.box(1, 1, 1, 1, tall, 1, (x, y) => (y % 2 ? '#efeaf8' : '#d9d4e6')); if (tall > 4) v.box(0, tall + 1, 0, 3, 1, 3, '#d9d4e6'); return v; };
+const portal = () => { const v = new Vox(); v.box(0, 0, 0, 2, 7, 2, '#8f88a6').box(6, 0, 0, 2, 7, 2, '#8f88a6').box(0, 7, 0, 8, 2, 2, '#a59ec0'); v.box(2, 0, 0, 4, 7, 1, (x, y) => ((x + y) % 2 ? '#6fe0ff' : '#a98bff')); return v; };
 const tent = (c) => { const v = new Vox(); for (let i = 0; i < 3; i++) v.box(i, i, 0, 6 - 2 * i, 1, 4, (x) => (x % 2 ? c : '#f3ead2')); v.set(2, 0, 3, '#3a2a1a').set(3, 0, 3, '#3a2a1a'); return v; };
 
 /** A whole stepped pyramid for the map, n steps high, coming to a point with a gold cap. Its front-left corner is at (0, 0, 0) and it runs back to z = -(2n - 2). */
@@ -34,6 +40,7 @@ function pyramid(n) {
 
 /** How high the ground stands at (x, z): the sea is -2, the shore -1, the meadow rolls, the desert is a mesa. */
 function ground(x, z) {
+  if (z < 0) return HIGH + (z < BACK + 5 ? (BACK + 5 - z) * 2 + Math.round(noise(x >> 2, 4, 1) * 3) : noise(x >> 1, 6, z >> 1) > 0.86 ? 1 : 0); // the highland, with peaks along its far edge
   if (z >= coast(x)) return -2;
   if (z < dunes(x)) {
     if (x < PORT) return -1;
@@ -46,18 +53,19 @@ function ground(x, z) {
 
 function buildMap() {
   const v = new Vox();
-  const stops = ROADS.map((r) => Array.from({ length: 9 }, (_, i) => [FIRST + i * GAP, r.z + (i % 2 ? 6 : -5)]));
+  const stops = ROADS.map((r) => r.quests().slice(0, 9).map((_, i) => [FIRST + i * r.gap, r.z + (i % 2 ? 6 : -5)]));
   const near = (x, z, d) => stops.some((row) => row.some(([sx, sz]) => Math.abs(sx - x) < d && Math.abs(sz - z) < d));
   const flat = new Map(); // around a stop the ground is level, so its stone stands straight
-  stops.forEach((row, k) => { if (k < 2) row.forEach(([sx, sz]) => { const y = ground(sx, sz); for (let x = sx - 2; x <= sx + 2; x++) for (let z = sz - 2; z <= sz + 2; z++) flat.set(x + ',' + z, y); }); });
+  stops.forEach((row, k) => { if (k !== 2) row.forEach(([sx, sz]) => { const y = ground(sx, sz); for (let x = sx - 2; x <= sx + 2; x++) for (let z = sz - 2; z <= sz + 2; z++) flat.set(x + ',' + z, y); }); });
   const top = (x, z) => (flat.has(x + ',' + z) ? flat.get(x + ',' + z) : ground(x, z));
-  for (let x = 0; x < W; x++) for (let z = 0; z < D; z++) {
-    const y = top(x, z), n = noise(x >> 1, 1, z >> 1), sea = z >= coast(x), sand = z < dunes(x) || z > coast(x) - 3;
+  for (let x = 0; x < W; x++) for (let z = BACK; z < D; z++) {
+    const y = top(x, z), n = noise(x >> 1, 1, z >> 1), sea = z >= coast(x), sand = z < dunes(x) || z > coast(x) - 3, high = z < 0;
     // only what can be seen is made: the top, and the wall down to the lowest ground beside it
     const low = Math.min(y, z + 1 < D ? top(x, z + 1) : -3, x + 1 < W ? top(x + 1, z) : -3, x > 0 ? top(x - 1, z) : -3);
     for (let yy = low; yy <= y; yy++) {
       let c;
-      if (sea) c = noise(x >> 2, 5, z) > 0.82 ? '#7cc4dc' : n > 0.55 ? '#3f97c2' : '#3489b6';
+      if (high) c = yy < y ? ((yy & 1) ? '#8f88a6' : '#837c9a') : y > HIGH + 5 ? '#f4f2fa' : n > 0.8 ? '#c9c3da' : n < 0.15 ? '#aaa3c0' : '#b9b3cf'; // cool stone, snow on the peaks
+      else if (sea) c = noise(x >> 2, 5, z) > 0.82 ? '#7cc4dc' : n > 0.55 ? '#3f97c2' : '#3489b6';
       else if (yy < y) c = sand ? ((yy & 1) ? '#c0975a' : '#b3874a') : (yy === y - 1 ? '#8a6238' : '#7a5530'); // strata in the cliff, earth under the grass
       else if (z < dunes(x) && z < 4 + (y > MESA + 2 ? 2 : 0)) c = y > MESA + 3 ? '#b98d55' : '#cfa96a';      // the far rocky ridge
       else if (sand) c = n > 0.9 ? '#ecd39a' : n < 0.1 ? '#d2b572' : z > coast(x) - 3 ? '#e6d29a' : '#dcc07e';
@@ -81,18 +89,21 @@ function buildMap() {
       for (let t = 0; t <= steps; t++) {
         const x = Math.round(ax + ((bx - ax) * t) / steps), z = Math.round(az + ((bz - az) * t) / steps + Math.sin(t * 0.5) * 0.6);
         if (k === 2) { if (t % 4 < 2 && !v.has(x, -1, z)) v.set(x, -2, z, '#e6f6fa'); }
-        else for (const dz of [0, 1]) v.set(x, top(x, z + dz), z + dz, k === 0 ? ((x + dz) % 3 ? '#b48a4c' : '#a67c40') : ((x + dz) % 3 ? '#cdb078' : '#bfa068'));
+        else for (const dz of [0, 1]) v.set(x, top(x, z + dz), z + dz, k === 3 ? ((x + dz) % 2 ? '#ece8f6' : '#d6d0e6') : k === 0 ? ((x + dz) % 3 ? '#b48a4c' : '#a67c40') : ((x + dz) % 3 ? '#cdb078' : '#bfa068'));
       }
     }
   });
   // a stone to stand each treasure on, in its road's colour
   const height = (k, sx, sz) => (k === 2 ? 1 : top(sx, sz) + 1);
-  stops.forEach((row, k) => row.forEach(([sx, sz]) => { const y = height(k, sx, sz); v.box(sx - 1, y, sz - 1, 3, 2, 3, (x, yy, z) => (yy > y ? ['#e8b93a', '#5fae5a', '#3f8fd0'][k] : (x + z) % 2 ? '#c9c2b0' : '#b8b09c')); }));
+  stops.forEach((row, k) => row.forEach(([sx, sz]) => { const y = height(k, sx, sz); v.box(sx - 1, y, sz - 1, 3, 2, 3, (x, yy, z) => (yy > y ? ['#e8b93a', '#5fae5a', '#3f8fd0', '#8a5fd0'][k] : (x + z) % 2 ? '#c9c2b0' : '#b8b09c')); }));
   // the port: houses, a tower with a flag, a pier and a lighthouse on its rock
   [[2, 46, '#c8643c', 3], [13, 45, '#2a8f8a', 3], [1, 56, '#d19a22', 4], [14, 63, '#c8643c', 3], [5, 65, '#6b3fa0', 3], [15, 54, '#c8643c', 3]].forEach(([x, z, roof, tall]) => v.add(house(roof, tall), x, 0, z));
   v.box(8, 0, 55, 4, 7, 4, (x, y) => (y % 4 === 3 ? '#b8a57a' : '#d8c9a3')); v.box(7, 7, 54, 6, 1, 6, '#b8a57a'); v.box(10, 8, 56, 1, 4, 1, '#7a4a22'); v.box(11, 10, 56, 3, 2, 1, '#c23b2e');
   for (let z = Math.floor(coast(20)) - 1; z < 93; z++) { v.box(19, -1, z, 3, 1, 1, z % 2 ? '#9c6a3a' : '#8a5a34'); if (z % 4 === 0) for (const x of [18, 22]) v.box(x, -2, z, 1, 3, 1, '#6b3f1d'); }
   v.box(5, -2, 99, 7, 2, 6, (x, y, z) => ((x + z) % 2 ? '#8f959b' : '#a3a9af')); v.box(7, 0, 101, 3, 8, 3, (x, y) => (y % 4 < 2 ? '#f4f1e6' : '#c23b2e')); v.box(6, 8, 100, 5, 1, 5, '#5a4a3a'); v.box(7, 9, 101, 3, 2, 3, '#ffe27a'); v.box(7, 11, 101, 3, 1, 3, '#c23b2e');
+  // the highland: a glowing gate where the carpet waits, and old columns
+  v.add(portal(), 12, top(15, -15) + 1, -16);
+  [[30, -24, 6], [57, -23, 3], [84, -24, 7], [111, -23, 4], [138, -24, 6], [70, -6, 2], [124, -5, 5]].forEach(([x, z, tall]) => { if (!near(x + 1, z + 1, 6)) v.add(column(tall), x, top(x + 1, z + 1) + 1, z); });
   // the desert: pyramids at the back, a camp and an oasis; palms and wheat on the meadow; rocks in the sea
   [[43, 6, 15], [94, 7, 15], [121, 6, 15]].forEach(([x, n, z]) => v.add(pyramid(n), x, MESA, z)); // each stands wholly on the mesa, between two stops
   [[118, 26, '#2a8f8a'], [84, 27, '#6b3fa0']].forEach(([x, z, c]) => { if (!near(x + 3, z + 2, 7)) v.add(tent(c), x, top(x + 3, z + 2) + 1, z); });
@@ -126,19 +137,19 @@ export function questMap(app, opts) {
     const place = (el, at) => { el.style.left = at[0] + 'px'; el.style.top = at[1] + 'px'; return el; };
 
     ROADS.forEach((road, k) => {
-      const here = r.at(road.start[0] + 0.5, k === 2 ? -1 : top(road.start[0], road.start[1]) + 1, road.start[1] + 0.5);
+      const here = r.at(road.start[0] + 0.5, k === 2 ? -1 : top(road.start[0], road.start[1]) + (k === 3 ? 3 : 1), road.start[1] + 0.5);
       // who travels this road: the student on foot, a camel, a ship
       let mover;
       if (k === 1) { const s = characterSprite(app.me.look, { scale: scale * 0.32, yaw: 24 }); mover = sprite(s.canvas, s.feet, 'walker'); }
-      else { const m = render(k === 0 ? buildCamel() : buildBoat(), { scale: scale * (k === 0 ? 0.75 : 0.7), yaw: k === 0 ? 0 : -14, pitch: PITCH - 14, grain: 0.05 }); mover = sprite(m.canvas, m.at(k === 0 ? 2.5 : 6, 0, 1), k === 0 ? 'camel' : 'ship'); }
+      else { const m = render(k === 0 ? buildCamel() : k === 3 ? carpet() : buildBoat(), { scale: scale * (k === 0 ? 0.75 : 0.7), yaw: k === 0 ? 0 : -14, pitch: PITCH - 14, grain: 0.05 }); mover = sprite(m.canvas, m.at(k === 0 ? 2.5 : k === 3 ? 3.5 : 6, 0, k === 3 ? 2 : 1), ['camel', '', 'ship', 'carpet'][k]); }
       layer.append(place(mover, here));
-      layer.append(place(h('div', { class: 'road-sign r' + road.xp }, h('span', { class: 'road-xp' }, road.xp + ' XP'), h('span', { class: 'road-name' }, road.name, h('small', {}, road.by))), [r.at(k === 2 ? 12 : 11, 0, road.start[1])[0], r.at(11, 0, [20, 38, 78][k])[1]]));
-      QUESTS.filter((q) => q.xp === road.xp).slice(0, 9).forEach((q, i) => {
+      layer.append(place(h('div', { class: 'road-sign r' + road.id }, h('span', { class: 'road-xp' }, road.tag), h('span', { class: 'road-name' }, road.name, h('small', {}, road.by))), [r.at(k === 2 ? 12 : 11, 0, road.start[1])[0], r.at(11, k === 3 ? HIGH : 0, [20, 38, 78, -6][k])[1]]));
+      road.quests().slice(0, 9).forEach((q, i) => {
         const at = r.at(stops[k][i][0] + 0.5, height(k, stops[k][i][0], stops[k][i][1]) + 2, stops[k][i][1] + 0.5);
         const got = app.me.items[q.id] || 0, waiting = opts.waiting.has(q.id);
-        const stop = h('button', { class: 'stop r' + road.xp + (waiting ? ' waiting' : got ? ' done' : ''), title: q.name, onclick: () => {
+        const stop = h('button', { class: 'stop r' + road.id + (waiting ? ' waiting' : got ? ' done' : ''), title: q.name, onclick: () => {
           if (calm()) return opts.open(q);
-          place(mover, [at[0], at[1] + 0.5 * scale]); mover.classList.add('going');
+          place(mover, [at[0], at[1] + (k === 3 ? -1.5 : 0.5) * scale]); mover.classList.add('going');
           setTimeout(() => { mover.classList.remove('going'); opts.open(q); }, 750);
         } },
           itemPic(q.id, 'stop-pic'),

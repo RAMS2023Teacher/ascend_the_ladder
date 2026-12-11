@@ -1,7 +1,7 @@
 // The ladder with everyone standing on it. Used on the student's Ladder page and on the class display.
 // The land is one picture; names, characters and rank planks are ordinary page elements placed
 // over it, so they stay sharp and are never hidden behind a block.
-import { h, calm } from '../ui.js';
+import { h, calm, modal } from '../ui.js';
 import { render } from '../game/voxel.js';
 import { noise } from '../game/voxel.js';
 import { buildScene, UNITS_TALL, PITCH_DEG, YAW_DEG } from '../game/scene.js';
@@ -231,6 +231,9 @@ export function drawLadder(host, people, cfg, opts = {}) {
     layer.append(h('div', { class: 'rays', style: { left: scene.top[0] + 'px', top: scene.top[1] - 6 * u + 'px', width: 34 * u + 'px', height: 34 * u + 'px' } }));
   }
 
+  // landmarks a student can tap to read about (not on the wall display, where nobody taps)
+  if (opts.onPick) scene.notes.forEach((n) => layer.append(h('button', { class: 'note-pin', title: n.name, 'aria-label': 'About: ' + n.name, style: { left: n.at[0] + 'px', top: n.at[1] + 'px', fontSize: Math.max(13, 2.4 * u) + 'px' },
+    onclick: () => modal(n.name, h('p', { class: 'fact-text' }, n.text)) }, '?')));
   const world = depth(h('div', { class: 'world', style: size }, lit(land, 'land', still), layer), 1.6);
   if (opts.plain) host.replaceChildren(sky, world);
   else {
@@ -245,6 +248,7 @@ export function drawLadder(host, people, cfg, opts = {}) {
       h('button', { title: 'The land before', onclick: () => turnTo(-1) }, '◀'),
       h('span', {}, land0.name),
       h('button', { title: 'The next land (L)', onclick: () => turnTo(1) }, '▶'),
+      land0.about ? h('button', { class: 'land-about', title: 'About ' + land0.name, onclick: () => modal(land0.name, h('p', { class: 'fact-text' }, land0.about)) }, '?') : null,
       held ? h('button', { class: 'land-auto', title: 'Let the lands change by themselves again (A)', onclick: () => turnTo(0) }, 'Auto') : null));
   }
   host.style.background = land0.sky || '';

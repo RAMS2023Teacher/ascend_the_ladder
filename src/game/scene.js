@@ -133,10 +133,18 @@ export function buildScene(width, height, levels, land) {
   // what stands far behind the ladder is the land's own: pyramids in Egypt, temples in Rome
   const behind = -DEPTH * (levels + 1) - 8; // clear of the back of the ladder's lowest block
   const hazy = (c, z) => mix(c, land.haze, Math.min(1, -z / FAR) * 0.45);
+  const marks = []; // landmarks with something to say about them: see `put`
   land.far({
     W, FAR, behind, hazy,
     /** Stand `model` with its left-front corner at (x, 0, z); `times` makes it bigger; colours fade with distance. */
-    put(model, x, z, times = 1) { for (const [mx, my, mz, c] of model.m.values()) v.box(x + mx * times, my * times, z + mz * times, times, times, times, hazy(c, z)); },
+    put(model, x, z, times = 1, note) {
+      let lo = Infinity, hi = -Infinity, tall = 0, front = -Infinity;
+      for (const [mx, my, mz, c] of model.m.values()) {
+        v.box(x + mx * times, my * times, z + mz * times, times, times, times, hazy(c, z));
+        lo = Math.min(lo, mx); hi = Math.max(hi, mx + 1); tall = Math.max(tall, my + 1); front = Math.max(front, mz + 1);
+      }
+      if (note) marks.push({ name: note[0], text: note[1], x0: x + lo * times, x1: x + hi * times, tall: tall * times, z: z + front * times });
+    },
   });
   const palms = [[9, -8, 1], [W - 11, -4, -1], [W - 14, 3, 1]]; // drawn by the board, so they can sway
 
@@ -153,9 +161,22 @@ export function buildScene(width, height, levels, land) {
       faceTop: r.at(cx, y + WALL, zf(k))[1], faceBottom: r.at(cx, y, zf(k))[1],
     });
   }
+  // A note's button goes on a part of its landmark that shows: inside the picture and not behind the ladder.
+  const edge = 6 * scale;
+  const hidden = (px, py) => px < edge || px > r.canvas.width - edge || py < edge || tiers.some((t, k) =>
+    px > r.at(x0(k) - 5, 0, 0)[0] && px < r.at(x1(k) + 5, 0, 0)[0] && py > r.at(cx, (k + 1) * WALL + (k === levels ? 16 : 5), zf(k) - (k === levels ? DEPTH : 0))[1]);
+  const notes = [];
+  for (const m of marks) {
+    let at = null;
+    for (const fy of [0.7, 0.4, 0.9]) for (const fx of [0.5, 0.3, 0.7, 0.15, 0.85]) {
+      const p = r.at(m.x0 + (m.x1 - m.x0) * fx, m.tall * fy, m.z);
+      if (!at && !hidden(p[0], p[1])) at = p;
+    }
+    if (at) notes.push({ name: m.name, text: m.text, at });
+  }
   const o = r.at(cx, 0, 0), far = r.at(cx + 100, 0, 0);
   return {
-    canvas: r.canvas, scale, tiers,
+    canvas: r.canvas, scale, tiers, notes,
     slope: (far[1] - o[1]) / (far[0] - o[0]), // a line along the ladder's front drops this much for each pixel to the right
     centerX: o[0], top: r.at(cx, (levels + 1) * WALL, zf(levels) - 3), croc: r.at(cx, -1, FRONT - 5),
     palms: land.tree ? palms.map(([x, z, lean]) => ({ at: r.at(x + 1, 0, z + 1), lean })) : [], fires: fires.map((f) => r.at(f[0], f[1], f[2])),

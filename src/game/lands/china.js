@@ -236,6 +236,7 @@ export default {
   cap: ['#cbc5b6', '#e6dfcb'],
   bands: BANDS,
   hills: ['#86aeb2', '#a6c7ae'],
+  about: 'China is one of the world’s oldest civilizations. It was ruled by families of emperors called dynasties, and it gave the world paper, silk, the compass and printing.',
   sign: { face: ['#c22d22', '#98190f'], edge: '#e8b93a', ink: '#ffe9a8', glow: '#5a0d08' }, // red lacquer with gold letters
   sky: 'linear-gradient(#7fc1d8 0%, #bfe0de 45%, #eef2dc 70%)',
   // carvings: thunder-pattern scroll, coin with a square hole, window lattice, mountain, lantern
@@ -257,10 +258,10 @@ export default {
   ladder: false,
   build: buildLadder,
   far(g) {
-    g.put(buildWall(g.W), 0, -142);
-    g.put(buildPagoda(6), 2, -96, 2);
-    g.put(buildHall(), g.W - 45, -122, 2);
-    g.put(buildGate(), g.W - 29, g.behind - 6, 2);
+    g.put(buildWall(g.W), 0, -142, 1, ['The Great Wall', 'It is not one wall but many, built over about 2,000 years to guard China’s northern border. Together they stretch for thousands of miles.']);
+    g.put(buildPagoda(6), 2, -96, 2, ['Pagoda', 'A pagoda is a tower with many roofs, one above another. Pagodas were built at Buddhist temples.']);
+    g.put(buildHall(), g.W - 45, -122, 2, ['Palace hall', 'Chinese palaces were built of wood on stone platforms, with sweeping tile roofs. Yellow tiles were for the emperor.']);
+    g.put(buildGate(), g.W - 29, g.behind - 6, 2, ['Gateway', 'A decorated gateway like this is called a paifang. It marks the way into a street, a temple or a tomb.']);
     for (const [x, z] of [[g.W - 40, -84], [36, -104], [g.W - 4, -96]]) g.put(buildBamboo(x % 2 ? 1 : -1), x, z, 2);
     for (const [x, z] of [[42, -112], [g.W - 60, -100], [30, -126], [2, -124], [g.W - 70, -118]]) g.put(buildPine(), x, z, 2);
   },
