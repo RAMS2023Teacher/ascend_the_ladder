@@ -4,7 +4,7 @@
 import { h, calm } from '../ui.js';
 import { QUESTS } from '../shared/content.js';
 import { Vox, render, noise } from '../game/voxel.js';
-import { characterSprite, buildPalm, buildPyramid, tint } from '../game/models.js';
+import { characterSprite, buildPalm, tint } from '../game/models.js';
 import { buildBoat, buildCamel } from '../game/props.js';
 import { itemPic } from '../game/items.js';
 
@@ -21,6 +21,16 @@ const PORT = 21, MESA = 4;                                                // the
 
 const house = (roof, tall = 3) => { const v = new Vox(); v.box(0, 0, 0, 5, tall, 4, '#efe3c2'); v.box(2, 0, 3, 1, 2, 1, '#5a3a20'); v.set(0, tall - 1, 3, '#7fb7d6').set(4, tall - 1, 3, '#7fb7d6'); v.box(0, tall, 0, 5, 1, 4, roof); v.box(1, tall + 1, 1, 3, 1, 2, tint(roof, 0.9)); return v; };
 const tent = (c) => { const v = new Vox(); for (let i = 0; i < 3; i++) v.box(i, i, 0, 6 - 2 * i, 1, 4, (x) => (x % 2 ? c : '#f3ead2')); v.set(2, 0, 3, '#3a2a1a').set(3, 0, 3, '#3a2a1a'); return v; };
+
+/** A whole stepped pyramid for the map, n steps high, coming to a point with a gold cap. Its front-left corner is at (0, 0, 0) and it runs back to z = -(2n - 2). */
+function pyramid(n) {
+  const v = new Vox();
+  for (let i = 0; i < n; i++) {
+    const w = 2 * (n - i) - 1, c = i === n - 1 ? '#f0c64a' : tint('#b98a48', (i % 2 ? 1.08 : 0.94) + i * 0.02);
+    for (let x = 0; x < w; x++) for (let z = 0; z < w; z++) if (x < 2 || z < 2 || x >= w - 2 || z >= w - 2) v.set(i + x, i, -i - z, c);
+  }
+  return v;
+}
 
 /** How high the ground stands at (x, z): the sea is -2, the shore -1, the meadow rolls, the desert is a mesa. */
 function ground(x, z) {
@@ -84,10 +94,10 @@ function buildMap() {
   for (let z = Math.floor(coast(20)) - 1; z < 93; z++) { v.box(19, -1, z, 3, 1, 1, z % 2 ? '#9c6a3a' : '#8a5a34'); if (z % 4 === 0) for (const x of [18, 22]) v.box(x, -2, z, 1, 3, 1, '#6b3f1d'); }
   v.box(5, -2, 99, 7, 2, 6, (x, y, z) => ((x + z) % 2 ? '#8f959b' : '#a3a9af')); v.box(7, 0, 101, 3, 8, 3, (x, y) => (y % 4 < 2 ? '#f4f1e6' : '#c23b2e')); v.box(6, 8, 100, 5, 1, 5, '#5a4a3a'); v.box(7, 9, 101, 3, 2, 3, '#ffe27a'); v.box(7, 11, 101, 3, 1, 3, '#c23b2e');
   // the desert: pyramids at the back, a camp and an oasis; palms and wheat on the meadow; rocks in the sea
-  [[40, 9], [92, 11], [132, 8]].forEach(([x, n]) => v.add(buildPyramid(n), x, top(x + n, 5) + 1, 8));
-  [[70, 6, '#c8643c'], [118, 26, '#2a8f8a'], [84, 27, '#6b3fa0']].forEach(([x, z, c]) => { if (!near(x + 3, z + 2, 7)) v.add(tent(c), x, top(x + 3, z + 2) + 1, z); });
-  for (let x = 104; x < 110; x++) for (let z = 4; z < 8; z++) if ((x - 107) ** 2 + (z - 6) ** 2 * 2 < 9) v.set(x, top(x, z), z, '#4aa3c7');
-  v.add(buildPalm(1), 110, top(110, 5) + 1, 5); v.add(buildPalm(-1), 101, top(101, 7) + 1, 7);
+  [[43, 6, 15], [94, 7, 15], [121, 6, 15]].forEach(([x, n, z]) => v.add(pyramid(n), x, MESA, z)); // each stands wholly on the mesa, between two stops
+  [[118, 26, '#2a8f8a'], [84, 27, '#6b3fa0']].forEach(([x, z, c]) => { if (!near(x + 3, z + 2, 7)) v.add(tent(c), x, top(x + 3, z + 2) + 1, z); });
+  for (let x = 68; x < 78; x++) for (let z = 5; z < 11; z++) if ((x - 73) ** 2 + (z - 8) ** 2 * 2 < 12) v.set(x, top(x, z), z, '#4aa3c7');
+  v.add(buildPalm(1), 77, top(77, 6) + 1, 6); v.add(buildPalm(-1), 67, top(67, 8) + 1, 8);
   for (let i = 0; i < 16; i++) {
     const x = 26 + Math.floor(noise(i, 1, 77) * (W - 32)), z = Math.floor(dunes(x) + 3 + noise(i, 2, 77) * (coast(x) - dunes(x) - 8));
     if (!near(x, z, 9)) v.add(buildPalm(i % 2 ? 1 : -1), x, top(x, z) + 1, z);
