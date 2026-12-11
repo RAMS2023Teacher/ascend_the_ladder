@@ -1,4 +1,4 @@
-// Greece and Rome: a marble temple on its rock, an arena, an aqueduct in the distance, olives and cypresses.
+// Ancient Rome: a marble temple on its rock, an arena, an aqueduct in the distance, olives and cypresses.
 import { Vox, noise } from '../voxel.js';
 import { tint, mix } from '../models.js';
 
@@ -58,7 +58,7 @@ function olive(seed = 0) {
 
 /* ---------- far landmarks ---------- */
 
-/** A temple like the Parthenon: eight columns, a painted frieze, a pediment and a tiled roof. 41 wide, 28 high. */
+/** A Roman temple: eight columns, a painted frieze, a pediment and a tiled roof. 41 wide, 28 high. */
 function temple() {
   const v = new Vox();
   v.box(0, 0, 1, 41, 1, 2, SHADE); v.box(1, 1, 0, 39, 1, 2, MARBLE); v.box(2, 2, -4, 37, 1, 5, MARBLE);
@@ -270,13 +270,13 @@ const BANDS = ['#8b8f8a', '#c8643c', '#d9a03a', '#7f9a3f', '#2a9a94', '#2f6fb0',
 /* ---------- the ladder itself: a marble temple hill ---------- */
 
 const TRAVLIGHT = '#e6d9b8', ARCH = '#5b4a3d', SKYBLUE = '#7fa3b8';
-/** The lowest third of the walls is Roman (arcades, like the arena's); the rest is Greek (colonnades). */
+/** The lowest third of the walls is arcades, like the arena's; the rest is colonnades, like a temple's. */
 const roman = (k, levels) => k < Math.floor((levels + 1) / 3);
 /** How far a wall block is from the middle of the ladder, so that both halves mirror each other. */
 const fromMid = (x, cx) => (x >= cx ? x - cx : cx - 1 - x);
 const CLEAR = 12; // nothing is carved this close to the middle: the stairs and the rank's sign are there
 
-/** The wall plane. Roman walls: travertine piers and dark arches. Greek walls: the shaded wall behind the columns. */
+/** The wall plane. Arcade walls: travertine piers and dark arches. Colonnade walls: the shaded wall behind the columns. */
 function paint(c, { x, row, k, cx, levels, stone, cap }) {
   const u = fromMid(x, cx), band = BANDS[k % BANDS.length];
   if (row === 6) return '#f1ead6';
@@ -349,8 +349,8 @@ function build(m) {
 }
 
 export default {
-  id: 'greece',
-  name: 'Greece and Rome',
+  id: 'rome',
+  name: 'Ancient Rome',
   ground: ['#b3b56c', '#c3c37d', '#9aa45a'],  // dry summer grass
   haze: '#e3e8cf',
   water: ['#1f86a6', '#2a9cb4', '#8fdcdc'],  // the sea, blue-green
@@ -362,7 +362,7 @@ export default {
   sign: { face: ['#ffffff', '#dfe3ea'], edge: '#7c8494', ink: '#1d2f5c', glow: 'rgba(255, 255, 255, .7)' }, // carved marble, deep blue letters
   sky: 'linear-gradient(#3f95cf 0%, #86c6e2 38%, #d3e9de 70%, #f2e8c2 100%)',
   glyphs: [],                                // no carvings: the walls are arcades and colonnades instead
-  paint, ladder: false, build,               // the ladder is a temple hill: Roman arcades below, Greek colonnades above
+  paint, ladder: false, build,               // the ladder is a temple hill: arcades below, colonnades above
   props: [
     [null, amphorae],
     [house, oliveTree],

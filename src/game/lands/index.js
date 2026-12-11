@@ -1,13 +1,13 @@
 // The lands the ladder visits. Each is one file that says what the ground, the ladder's stone, the
 // scenery on each rank and the far landmarks look like there; scene.js builds the same ladder in any of them.
 import egypt from './egypt.js';
-import greece from './greece.js';
+import rome from './rome.js';
 import china from './china.js';
 import maya from './maya.js';
 import india from './india.js';
 import north from './north.js';
 
-export const LANDS = [egypt, greece, china, india, maya, north];
+export const LANDS = [egypt, rome, china, india, maya, north];
 export const DAY = 240;      // seconds from one sunrise to the next; must match the day's keyframes in app.css
 const MIDNIGHT = 0.76;       // the part of the day when it is darkest, which is when the land changes
 

@@ -130,7 +130,7 @@ export function buildScene(width, height, levels, land) {
     });
   }
 
-  // what stands far behind the ladder is the land's own: pyramids in Egypt, temples in Greece
+  // what stands far behind the ladder is the land's own: pyramids in Egypt, temples in Rome
   const behind = -DEPTH * (levels + 1) - 8; // clear of the back of the ladder's lowest block
   const hazy = (c, z) => mix(c, land.haze, Math.min(1, -z / FAR) * 0.45);
   land.far({

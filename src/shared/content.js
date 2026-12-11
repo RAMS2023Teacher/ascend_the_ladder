@@ -57,7 +57,7 @@ export const QUESTS = [
 
 // Character parts. `rank` is the rung (index into RANKS) a student must reach to wear it.
 // Rewards come only from the ladder, never from grades.
-// The gear comes from across the ancient world: Egypt, Greece and Rome, China, India, the Maya and Inca, and the North.
+// The gear comes from across the ancient world: Egypt, Rome, China, India, the Maya and Inca, and the North.
 // Never rename or remove an id: saved looks refer to them.
 export const PARTS = {
   skin: [
