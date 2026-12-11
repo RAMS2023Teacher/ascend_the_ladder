@@ -219,3 +219,5 @@ body.on-display { overflow: hidden; } body.on-display .topbar { display: none; }
 .mover { position: absolute; width: 0; height: 0; z-index: 3; transition: left .7s ease-in-out, top .7s ease-in-out; pointer-events: none; } .mover canvas { position: absolute; }
 .mover-bob { animation: bob 1.8s ease-in-out infinite; } .mover.ship .mover-bob { animation: rock 3.2s ease-in-out infinite alternate; } .mover.going .mover-bob { animation: hop .25s ease-in-out infinite; }
 .qmap-layer.calm * { animation: none !important; transition: none !important; }
+
+.saving { margin-left: auto; align-self: center; font-size: 14px; color: var(--soft); }

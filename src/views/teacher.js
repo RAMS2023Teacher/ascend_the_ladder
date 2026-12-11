@@ -8,25 +8,60 @@ export function teacherPage(app) {
   const box = h('div', {});
   let tab = app.teacherTab || 'requests', data = null;
   const load = async () => { data = await app.call('teacher'); app.cfg = data.cfg || app.cfg; app.waiting = data.pending.length; draw(); };
-  const take = (d) => { data = Object.assign({}, data, d); app.waiting = data.pending.length; app.stale = true; draw(); };
+  // Requests the teacher has already decided but the server has not yet answered for. They leave the page at once,
+  // so reviewing never waits; the answers are sent one after another behind the scenes.
+  const sent = new Set();
+  const saving = h('div', { class: 'saving', hidden: true });
+  const showSaving = () => { saving.hidden = !sent.size; saving.textContent = 'Saving ' + sent.size + (sent.size === 1 ? ' decision…' : ' decisions…'); };
+  const warn = (e) => { if (sent.size) { e.preventDefault(); e.returnValue = ''; } };
+  window.addEventListener('beforeunload', warn);
+  const keep = (d) => { data = Object.assign({}, data, d); data.pending = data.pending.filter((c) => !sent.has(c.id)); app.waiting = data.pending.length; app.stale = true; };
+  const take = (d) => { keep(d); draw(); };
+  // What the teacher has typed into a request but not sent, so a redraw never loses it; and the requests now on the page.
+  const drafts = new Map();
+  let shown = '';
+  const same = () => tab === 'requests' && shown === data.pending.map((c) => c.id).join();
+  const decide = (c, ok, xp, reply, card) => {
+    sent.add(c.id); drafts.delete(c.id); showSaving();
+    data.pending = data.pending.filter((x) => x.id !== c.id); app.waiting = data.pending.length;
+    if (card && data.pending.length) { card.remove(); shown = data.pending.map((x) => x.id).join(); drawTabs(); app.bar(); } else draw();
+    app.call('decide', { id: c.id, ok, xp, reply }).then((d) => {
+      sent.delete(c.id); showSaving(); keep(d);
+      if (same()) { drawTabs(); app.bar(); } else draw(); // nothing new to show: leave the page as it is
+    }, (err) => {
+      sent.delete(c.id); showSaving();
+      toast(c.name + '’s request was not saved: ' + err.message, true);
+      load().catch(() => {});
+    });
+  };
 
+  const tabsBox = h('div', {});
+  const drawTabs = () => {
+    const newcomers = data.people.filter((p) => !p.ok && p.role !== 'teacher').length;
+    tabsBox.replaceChildren(h('div', { class: 'chips tabs' }, [['requests', 'Requests' + (data.pending.length ? ' (' + data.pending.length + ')' : '')], ['students', 'Students' + (newcomers ? ' (' + newcomers + ' new)' : '')], ['setup', 'Setup']]
+      .map(([id, label]) => h('button', { class: 'chip' + (tab === id ? ' on' : ''), onclick: () => { tab = id; draw(); } }, label)), saving));
+  };
   const draw = () => {
     app.teacherTab = tab;
     app.bar();
-    const newcomers = data.people.filter((p) => !p.ok && p.role !== 'teacher').length;
-    const tabs = h('div', { class: 'chips tabs' }, [['requests', 'Requests' + (data.pending.length ? ' (' + data.pending.length + ')' : '')], ['students', 'Students' + (newcomers ? ' (' + newcomers + ' new)' : '')], ['setup', 'Setup']]
-      .map(([id, label]) => h('button', { class: 'chip' + (tab === id ? ' on' : ''), onclick: () => { tab = id; draw(); } }, label)));
-    box.replaceChildren(tabs, tab === 'requests' ? requests() : tab === 'students' ? students() : setup());
+    drawTabs();
+    box.replaceChildren(tabsBox, tab === 'requests' ? requests() : tab === 'students' ? students() : setup());
   };
 
   const requests = () => {
     if (!data.pending.length) return h('div', { class: 'card' }, h('h2', {}, 'All caught up'), h('p', { class: 'muted' }, 'When a student finishes a quest, it shows up here for you to approve.'));
-    return h('div', { class: 'stack' }, data.pending.map((c) => {
+    shown = data.pending.map((c) => c.id).join();
+    const all = data.pending.slice();
+    const approveAll = all.length > 1 ? h('div', { class: 'row' }, h('span', { class: 'grow' }),
+      h('button', { class: 'btn', onclick: () => { if (confirm('Approve all ' + all.length + ' requests with the XP and notes shown?')) all.forEach((c) => { const d = drafts.get(c.id) || {}; decide(c, true, Number(d.xp != null ? d.xp : c.xp), d.reply || ''); }); } }, 'Approve all ' + all.length)) : null;
+    return h('div', { class: 'stack' }, approveAll, data.pending.map((c) => {
       const q = questOf(c.quest);
-      const xp = h('input', { type: 'number', class: 'xp-in', value: c.xp, min: 0, max: 100, 'aria-label': 'XP' });
-      const reply = h('input', { type: 'text', maxLength: 200, placeholder: 'A note for ' + c.name + ' (optional)' });
-      const send = (ok) => (e) => busy(e.target, async () => take(await app.call('decide', { id: c.id, ok, xp: Number(xp.value), reply: reply.value })));
-      return h('div', { class: 'card request' },
+      const draft = drafts.get(c.id) || {};
+      const xp = h('input', { type: 'number', class: 'xp-in', value: draft.xp != null ? draft.xp : c.xp, min: 0, max: 100, 'aria-label': 'XP' });
+      const reply = h('input', { type: 'text', maxLength: 200, placeholder: 'A note for ' + c.name + ' (optional)', value: draft.reply || '' });
+      xp.oninput = reply.oninput = () => drafts.set(c.id, { xp: xp.value, reply: reply.value });
+      const send = (ok) => () => decide(c, ok, Number(xp.value), reply.value, card);
+      const card = h('div', { class: 'card request' },
         h('div', { class: 'row between' }, h('h2', {}, c.name, h('span', { class: 'muted' }, ' · ' + c.team)), h('span', { class: 'muted' }, ago(c.at))),
         h('p', {}, itemPic(c.quest, 'quest-icon'), ' ', h('strong', {}, q.name), ' ', h('span', { class: 'muted' }, q.do)),
         h('p', { class: 'said' }, '“' + c.note + '”'),
@@ -34,6 +69,7 @@ export function teacherPage(app) {
         reply,
         h('div', { class: 'row' }, h('button', { class: 'btn gold', onclick: send(true) }, 'Approve'), xp, h('span', {}, 'XP'), h('span', { class: 'grow' }),
           h('button', { class: 'btn', onclick: send(false) }, 'Send back')));
+      return card;
     }));
   };
 
