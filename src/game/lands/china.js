@@ -236,6 +236,7 @@ export default {
   cap: ['#cbc5b6', '#e6dfcb'],
   bands: BANDS,
   hills: ['#86aeb2', '#a6c7ae'],
+  sign: { face: ['#c22d22', '#98190f'], edge: '#e8b93a', ink: '#ffe9a8', glow: '#5a0d08' }, // red lacquer with gold letters
   sky: 'linear-gradient(#7fc1d8 0%, #bfe0de 45%, #eef2dc 70%)',
   // carvings: thunder-pattern scroll, coin with a square hole, window lattice, mountain, lantern
   glyphs: ['11111 00001 11101 10001 11111', '01110 11111 11011 11111 01110', '11111 10101 11111 10101 11111', '00100 01010 01010 10101 10001', '00100 01110 11111 01110 01010'],

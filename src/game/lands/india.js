@@ -287,6 +287,7 @@ export default {
   cap: ['#dcaa82', '#f7eedd'],               // pink sandstone paving below, white marble above
   bands: BANDS,
   hills: ['#6fa3b8', '#8dbb8f'],
+  sign: { face: ['#fff6e6', '#f0dcc0'], edge: '#b3262f', ink: '#7a1626', glow: 'rgba(255, 255, 255, .6)' }, // marble inlaid with red
   sky: 'linear-gradient(#2f8fc8 0%, #63b5da 55%, #bfe3df 100%)',
   // no carvings (glyphs): the walls are arcades, painted by paintWall
   props: [

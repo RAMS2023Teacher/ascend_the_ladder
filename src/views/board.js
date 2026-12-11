@@ -138,7 +138,7 @@ export function drawLadder(host, people, cfg, opts = {}) {
   cfg.ranks.forEach((rank, L) => {
     const t = scene.tiers[L];
     // the plank with the rank's name, where the poster has its rungs
-    layer.append(h('div', { class: 'plank' + (L === levels ? ' top' : L === 0 ? ' gate' : ''), style: { left: t.centerX + 'px', top: (t.faceTop + t.faceBottom) / 2 + 'px', minWidth: 22 * u + 'px', fontSize: (rank.name.length > 18 ? 1.5 : 1.9) * u + 'px' } },
+    layer.append(h('div', { class: 'plank' + (L === levels ? ' top' : L === 0 ? ' gate' : ''), style: { left: t.centerX + 'px', top: (t.faceTop + t.faceBottom) / 2 + 'px', minWidth: 24 * u + 'px', fontSize: (rank.name.length > 18 ? 1.75 : 2.3) * u + 'px' } },
       h('span', { class: 'plank-name' }, rank.name), L ? h('span', { class: 'plank-xp' }, rank.min + ' XP') : null));
     const here = byRung[L].slice().sort((a, b) => b.xp - a.xp || (a.name < b.name ? -1 : 1));
     if (!here.length) return;
@@ -248,6 +248,10 @@ export function drawLadder(host, people, cfg, opts = {}) {
       held ? h('button', { class: 'land-auto', title: 'Let the lands change by themselves again (A)', onclick: () => turnTo(0) }, 'Auto') : null));
   }
   host.style.background = land0.sky || '';
+  // the rank signs are in the land's own style
+  const sign = land0.sign || {};
+  [['--sign-a', sign.face && sign.face[0]], ['--sign-b', sign.face && sign.face[1]], ['--sign-edge', sign.edge], ['--sign-ink', sign.ink], ['--sign-glow', sign.glow]]
+    .forEach(([name, value]) => (value ? host.style.setProperty(name, value) : host.style.removeProperty(name)));
   host.classList.add('scene');
   host.classList.toggle('calm', calm());
   return { scene, layer };

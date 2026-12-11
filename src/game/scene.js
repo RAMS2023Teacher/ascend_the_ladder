@@ -22,6 +22,8 @@ export const UNITS_TALL = 108; // the whole picture, in screen units, at this pi
  * { left, right, gapLeft, gapRight, centerX, feetY, backY, faceTop, faceBottom }, where the heights
  * are measured at the ladder; `slope` says how they change to either side.
  */
+const WOODS = ['#6b3f1d', '#9c6a3a']; // the ladder's rails and rungs, unless the land says otherwise
+
 export function buildScene(width, height, levels, land) {
   const BANDS = land.bands, PROPS = land.props, FIRES = land.fires || {};
   const GLYPHS = (land.glyphs || []).map((g) => g.split(' '));
@@ -102,8 +104,8 @@ export function buildScene(width, height, levels, land) {
     // ladder up this wall
     if (land.ladder === false) continue;
     const lz = zf(k);
-    for (const lx of [cx - 5, cx + 4]) v.box(lx, yb, lz, 1, WALL + (k < levels ? 2 : 0), 1, '#6b3f1d');
-    for (let y = yb + 1; y < yb + WALL; y += 2) v.box(cx - 4, y, lz, 8, 1, 1, '#9c6a3a');
+    for (const lx of [cx - 5, cx + 4]) v.box(lx, yb, lz, 1, WALL + (k < levels ? 2 : 0), 1, (land.wood || WOODS)[0]);
+    for (let y = yb + 1; y < yb + WALL; y += 2) v.box(cx - 4, y, lz, 8, 1, 1, (land.wood || WOODS)[1]);
   }
 
   // The land may now dress the plain stepped ladder as its own kind of monument: see lands/egypt.js.

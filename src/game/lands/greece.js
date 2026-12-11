@@ -359,6 +359,7 @@ export default {
   cap: ['#cdbf9d', '#e2d6b6'],               // paved terraces, a shade darker than the marble columns
   bands: BANDS,
   hills: ['#7ea6c9', '#93b89a'],
+  sign: { face: ['#ffffff', '#dfe3ea'], edge: '#7c8494', ink: '#1d2f5c', glow: 'rgba(255, 255, 255, .7)' }, // carved marble, deep blue letters
   sky: 'linear-gradient(#3f95cf 0%, #86c6e2 38%, #d3e9de 70%, #f2e8c2 100%)',
   glyphs: [],                                // no carvings: the walls are arcades and colonnades instead
   paint, ladder: false, build,               // the ladder is a temple hill: Roman arcades below, Greek colonnades above

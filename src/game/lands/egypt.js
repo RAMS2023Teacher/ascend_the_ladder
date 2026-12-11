@@ -53,6 +53,8 @@ export default {
   cap: ['#e6c88a', '#fff2c4'],               // the terraces: bottom rank, top rank
   bands: BANDS,                              // the painted band under each terrace's edge, bottom rank to top
   hills: ['#7fb5c6', '#a9c9bd'],             // the far mountains: back row, front row
+  sign: { face: ['#f6e7b8', '#e4c98a'], edge: '#7a4a22', ink: '#3a2414', glow: 'rgba(255, 255, 255, .5)' }, // rank signs: papyrus with dark ink
+  wood: ['#6b3f1d', '#9c6a3a'],              // the ladder's rails and rungs
   sky: '',                                   // a CSS gradient for the day sky, or '' for the usual one
   // carvings for the walls, 5 by 5: ankh, eye, sun, bird, pyramid
   glyphs: ['01110 01010 11111 00100 00100', '00000 01110 10101 01110 00010', '00100 10101 01110 10101 00100', '01100 11110 01111 00110 00101', '00100 01110 01110 11111 11111'],
@@ -69,6 +71,7 @@ export default {
   //   build(m) to add or replace blocks with m.v.set / m.v.box, where m = { v, levels, W, cx, WALL, DEPTH,
   //     SHOULDER, x0, x1, zf, yb, yt, stone(k), cap(k), band(k), tint, mix, noise }.
   //   boat: () => model, a boat of this land's own to sail the river in place of the plain one.
+  //   sign: { face: [top, bottom], edge, ink, glow } colours the rank signs; wood: [rails, rungs] the ladder.
   /** What stands on the ground far behind. g: { W, FAR, behind, put(model, x, z, times) }; x runs 0..W, z from `behind` (just behind the ladder) to -FAR (the horizon). */
   far(g) {
     // the pyramids of Giza: the great one and a small one on the left, one behind the Sphinx

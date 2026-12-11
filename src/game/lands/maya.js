@@ -192,6 +192,7 @@ function buildCastillo() {
     const door = Math.abs(x - (BASE / 2 - 0.5)) < 2.6 && y < ty + 3, post = door && (x === BASE / 2 - 1 || x === BASE / 2);
     v.set(x, y, tz, door && !post ? '#3d362c' : y === ty + 3 ? '#b5553a' : tint(LIME, y === ty + 4 ? 1.1 : 0.95));
   }
+  v.box(2 * (STEPS - 1), ty - 1, tz, BASE - 4 * (STEPS - 1), 1, 4, tint(LIME, 1.14)); // the platform the temple stands on
   v.box(tx - 1, ty + 5, tz - 8, 16, 1, 10, (x, y, z) => tint(LIME, z === tz + 1 ? 1.0 : 1.15));
   return v;
 }
@@ -374,6 +375,7 @@ export default {
   // clay, maize orange, jade, forest, Maya blue, cochineal purple, Andean red, gold
   bands: BANDS,
   hills: ['#6f9fa8', '#6fa97a'],
+  sign: { face: ['#2f9a80', '#1f7460'], edge: '#0f3f35', ink: '#fff6d8', glow: '#0f3f35' }, // jade
   sky: '',
   glyphs: [], // the walls carry a fret frieze instead of single carvings
   paint: paintWall,

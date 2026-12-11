@@ -238,6 +238,8 @@ export default {
   paint: paintWall,
   build: buildFort,
   hills: ['#7d9fb4', '#86b59a'],
+  sign: { face: ['#4d3525', '#33231a'], edge: '#d9a93a', ink: '#f6e7c0', glow: '#120b07' }, // tarred oak with a gold rim
+  wood: ['#3f2c1f', '#b08a5a'],              // a dark ladder with pale ash rungs
   sky: 'linear-gradient(#7fb9dc 0%, #b4dbea 55%, #e4f1e6 100%)',
   glyphs: [], // no stone carvings: the walls are boulders, logs and planks, and the shields are the decoration
   props: [

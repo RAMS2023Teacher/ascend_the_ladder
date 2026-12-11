@@ -153,10 +153,10 @@ label { display: grid; gap: 4px; font-weight: 700; margin: 10px 0; } label.check
 @keyframes idle-hop { 0%, 24%, 48%, 78%, 86%, 94%, 100% { transform: translateY(0); } 12%, 36%, 62% { transform: translateY(-2px); } 82%, 90% { transform: translateY(-16%); } }
 @keyframes idle-turn { 0%, 30%, 57% { transform: scaleX(1); } 15%, 45% { transform: scaleX(1) translateY(-2px); } 59%, 76% { transform: scaleX(-1); } 68% { transform: scaleX(-1) translateY(-2px); } 78%, 100% { transform: scaleX(1); } }
 @keyframes idle-shuffle { 0%, 28%, 56%, 100% { transform: translate(0, 0); } 14%, 42% { transform: translate(0, -2px); } 64% { transform: translate(-.6em, 0); } 70% { transform: translate(-.6em, -3px); } 78% { transform: translate(.6em, 0); } 84% { transform: translate(.6em, -3px); } 92% { transform: translate(0, 0); } }
-.plank { position: absolute; transform: translate(-50%, -50%); background: linear-gradient(#a8703c, #8c5628); border: 3px solid #4a2a10; box-shadow: 0 3px 0 rgba(0, 0, 0, .3); color: #fff3d6; font-family: var(--title); line-height: .95; text-align: center; padding: .12em .3em .16em; z-index: 5; display: flex; justify-content: center; align-items: baseline; gap: .5em; white-space: nowrap; text-transform: uppercase; letter-spacing: .04em; text-shadow: 0 2px 0 #4a2a10; }
-.plank.top { background: linear-gradient(#f0c85a, #d19a22); color: #3a2414; text-shadow: none; }
-.plank-xp { font-size: .62em; opacity: .9; }
-.plank.gate { background: linear-gradient(#8a8f96, #6c7178); border-color: #3b3f45; text-shadow: 0 2px 0 #3b3f45; }
+.plank { position: absolute; transform: translate(-50%, -50%); background: linear-gradient(var(--sign-a, #a8703c), var(--sign-b, #8c5628)); border: 3px solid var(--sign-edge, #4a2a10); box-shadow: 0 3px 0 rgba(0, 0, 0, .35); color: var(--sign-ink, #fff3d6); font-family: var(--title); line-height: .95; text-align: center; padding: .12em .3em .16em; z-index: 5; display: flex; justify-content: center; align-items: baseline; gap: .5em; white-space: nowrap; text-transform: uppercase; letter-spacing: .05em; text-shadow: 0 2px 0 var(--sign-glow, #4a2a10); }
+.plank.top { background: linear-gradient(#f7d368, #d9a021); border-color: #5a3a10; color: #3a2414; text-shadow: 0 1px 0 rgba(255, 255, 255, .5); }
+.plank-xp { font-size: .68em; opacity: .85; }
+.plank.gate { background: linear-gradient(#8a8f96, #6c7178); border-color: #3b3f45; color: #fff; text-shadow: 0 2px 0 #3b3f45; }
 .pin { position: absolute; width: 0; height: 0; }
 .pin-pic { position: absolute; animation: bob 2.6s ease-in-out infinite; animation-delay: var(--d); filter: drop-shadow(0 0 1px rgba(40, 24, 12, .9)); }
 @keyframes bob { 50% { transform: translateY(-2px); } }
