@@ -235,7 +235,25 @@ body.on-display { overflow: hidden; } body.on-display .topbar { display: none; }
 .fact-text { font-size: 19px; line-height: 1.45; margin: 0; }
 .fact { margin-top: 12px; padding: 8px 10px; text-align: left; background: #fff6d6; border: 2px dashed var(--line); font-size: 15px; line-height: 1.35; } .fact strong { display: block; font: 18px var(--title); letter-spacing: .5px; }
 .part.has-note::after { content: '?'; position: absolute; top: 2px; right: 3px; width: 15px; height: 15px; font: 700 11px/15px var(--body); text-align: center; color: var(--ink); background: #ffe27a; border-radius: 50%; }
-.guide { margin-top: 14px; padding: 12px 14px 14px; background: #f1e9fb; border: 3px solid #6a3fb0; display: grid; gap: 10px; }
-.guide-dots { display: flex; align-items: center; gap: 6px; } .guide-dots span { width: 14px; height: 14px; border: 2px solid #6a3fb0; background: #fff; } .guide-dots span.done { background: #6a3fb0; } .guide-dots span.on { background: #ffe27a; } .guide-dots small { margin-left: 8px; color: var(--soft); font-weight: 700; }
-.guide-say { font-size: 21px; line-height: 1.3; margin: 0; } .guide a.btn { justify-self: start; } .guide input[type=text] { font-size: 18px; }
 .said-more { margin: -4px 0 10px; padding-left: 0; list-style: none; color: var(--ink); } .said-more li { padding: 2px 0 2px 10px; border-left: 4px solid #6a3fb0; margin-bottom: 3px; } .said-more strong { color: #6a3fb0; }
+/* a quest's own page: the trail, the step in hand, the quest log */
+.adventure { animation: arrive .5s ease-out; } @keyframes arrive { from { opacity: 0; transform: scale(1.06); } }
+.trip-head { gap: 12px; margin-bottom: 10px; } .trip-head h1 { margin: 0; } .trip-icon { width: 52px; height: 52px; }
+.road-sign.inline { position: static; transform: none; }
+.trail { position: relative; border: 4px solid var(--ink); box-shadow: 6px 6px 0 rgba(58, 36, 20, .3); overflow: hidden; padding-top: 34px; background: linear-gradient(#7cc3d6, #cfeadf); }
+.trail.t10 { background: linear-gradient(#8ecbd8, #f4dfae); } .trail.td { background: linear-gradient(#5d6fb8, #d9c8ee); }
+.trail-land { display: block; }
+.camp-tag { position: absolute; width: 0; height: 0; z-index: 5; }
+.camp-tag span { position: absolute; transform: translate(-50%, -100%); min-width: 2.2em; padding: 0 .35em; text-align: center; font: 2.1em/1.25 var(--title); color: var(--ink); background: #fff; border: 2px solid var(--ink); box-shadow: 0 .12em 0 rgba(40, 24, 12, .45); white-space: nowrap; }
+.camp-tag.on span { background: #ffe27a; transform: translate(-50%, -100%) scale(1.25); } .camp-tag.done span { background: var(--green); color: #fff; } .camp-tag.end span { display: none; }
+.trail-prize { position: absolute; width: 8em; height: 8em; left: -4em; top: -8em; filter: drop-shadow(0 0 .5em #fff3b0); animation: bob 1.8s ease-in-out infinite; }
+.trail .mover { z-index: 6; }
+.trip-body { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(230px, 1fr); gap: 16px; margin-top: 16px; align-items: start; } @media (max-width: 800px) { .trip-body { grid-template-columns: 1fr; } }
+.step-card { display: grid; gap: 12px; } .step-label { display: flex; align-items: center; gap: 10px; color: var(--soft); font-weight: 700; }
+.step-why { margin: 0; color: var(--soft); } .step-say { font-size: 25px; line-height: 1.3; margin: 0; } .step-card input[type=text] { font-size: 19px; } .step-card a.btn { justify-self: start; }
+.trip-side { display: grid; gap: 16px; } .show-card { text-align: center; } .show-card h3 { margin-top: 0; } .show-card p { margin: 6px 0 0; }
+.wonder-pic { display: block; max-width: 100%; max-height: 210px; margin: 0 auto; image-rendering: pixelated; } .prize-pic { width: 110px; height: 110px; margin: 0 auto; display: block; }
+.log h3 { margin-top: 0; } .log ol { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+.log li { padding: 2px 6px 2px 28px; position: relative; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .log li::before { content: '☐'; position: absolute; left: 6px; }
+.log li.done { color: var(--ink); } .log li.done::before { content: '✓'; color: var(--green); font-weight: 700; } .log li.on { background: #ffe27a; color: var(--ink); font-weight: 700; } .log li.on::before { content: '▶'; }
+.log li button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-decoration: underline; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }

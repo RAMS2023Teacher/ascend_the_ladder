@@ -169,7 +169,7 @@ function buildJungleTree(s, seed = 0) {
 // ---- the far landmarks ----
 
 /** A step pyramid like El Castillo at Chichen Itza: nine steps, a stairway up the front, a temple on top. 56 wide, 25 high. */
-function buildCastillo() {
+export function buildCastillo() {
   const v = new Vox(), STEPS = 9, BASE = 56, LIME = '#aaa184';
   for (let i = 0; i < STEPS; i++) {
     const w = BASE - 4 * i, x0 = 2 * i, y = 2 * i, zf = -2 * i;
@@ -198,7 +198,7 @@ function buildCastillo() {
 }
 
 /** A green Andean peak with a hillside of farming terraces and stone houses before it, like Machu Picchu. 64 wide, about 42 high. */
-function buildAndes() {
+export function buildAndes() {
   const v = new Vox(), W = 64, D = 46, WALL = '#b9b29c';
   const at = (x, z) => {
     if (x < 0 || x >= W || z < 0 || z >= D) return { h: 0 };

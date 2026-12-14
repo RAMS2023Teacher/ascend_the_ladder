@@ -88,7 +88,7 @@ function buildGate() {
 }
 
 /** The Great Wall along a ridge of hills, `w` blocks long: only the hillside facing us and the wall on top are made. */
-function buildWall(w) {
+export function buildWall(w) {
   const v = new Vox();
   const H = (x) => Math.max(1, Math.round(15 + 7 * Math.sin(x * 0.062 + 0.6) + 3 * Math.sin(x * 0.17 + 2)));
   const Z = (x) => Math.round(7 * Math.sin(x * 0.04 + 1.3));

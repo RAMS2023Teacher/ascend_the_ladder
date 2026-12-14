@@ -7,7 +7,7 @@ import { Vox, noise } from '../voxel.js';
  * A pyramid seen from the front: courses of stone blocks, steeper than a stair, with a smooth pale
  * casing near the top and a gold capstone. Only the front is made, so no side ledges show. n courses high.
  */
-function buildGiza(n, stone = '#c99a56') {
+export function buildGiza(n, stone = '#c99a56') {
   const v = new Vox(), mid = Math.round(n * 0.8);
   for (let i = 0; i < n; i++) {
     const x0 = Math.round(i * 0.8), cased = i >= n * 0.72, cap = i >= n - 2;
@@ -23,7 +23,7 @@ function buildGiza(n, stone = '#c99a56') {
 }
 
 /** The Great Sphinx, lying down and facing the viewer: paws forward, striped headcloth. 16 wide, 17 high, 26 deep. */
-function buildGreatSphinx() {
+export function buildGreatSphinx() {
   const v = new Vox(), SAND = '#c9a164', BLUE = '#2456a6', GOLD = '#e8b93a';
   const stone = (f) => (x, y, z) => tint(SAND, f * (0.95 + noise(x, y, z) * 0.1));
   v.box(3, 0, 0, 10, 6, 17, stone(1));                       // the body, running away from the viewer

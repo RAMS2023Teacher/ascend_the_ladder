@@ -11,7 +11,7 @@ import { itemPic } from '../game/items.js';
 const W = 150, D = 112, PITCH = 42, FIRST = 36, GAP = 13;
 // xp, name, how far back the road runs, and where its traveller waits. Stops zig-zag so their names do not run into each other.
 // The fourth road is for the digital quests of any XP: it runs along the highland at the back, by flying carpet.
-const ROADS = [
+export const ROADS = [
   { id: 10, tag: '10 XP', name: 'Expeditions', by: 'by camel', z: 17, start: [26, 17], gap: GAP, quests: () => QUESTS.filter((q) => q.xp === 10 && !q.kind) },
   { id: 5, tag: '5 XP', name: 'Short trips', by: 'on foot', z: 52, start: [25, 52], gap: GAP, quests: () => QUESTS.filter((q) => q.xp === 5 && !q.kind) },
   { id: 20, tag: '20 XP', name: 'Great journeys', by: 'by ship', z: 91, start: [27, 90], gap: GAP, quests: () => QUESTS.filter((q) => q.xp === 20 && !q.kind) },
@@ -22,14 +22,14 @@ const coast = (x) => 71 + 2 * Math.sin(x * 0.15) + Math.sin(x * 0.4);     // whe
 const dunes = (x) => 34 + 2 * Math.sin(x * 0.2 + 1) + Math.sin(x * 0.55); // where the grass ends at the desert cliff
 const PORT = 21, MESA = 4;                                                // the port's ground is low; the desert stands this high above it
 
-const house = (roof, tall = 3) => { const v = new Vox(); v.box(0, 0, 0, 5, tall, 4, '#efe3c2'); v.box(2, 0, 3, 1, 2, 1, '#5a3a20'); v.set(0, tall - 1, 3, '#7fb7d6').set(4, tall - 1, 3, '#7fb7d6'); v.box(0, tall, 0, 5, 1, 4, roof); v.box(1, tall + 1, 1, 3, 1, 2, tint(roof, 0.9)); return v; };
-const carpet = () => { const v = new Vox(); v.box(0, 0, 0, 7, 1, 4, (x, y, z) => (x === 0 || x === 6 ? '#e8b93a' : z === 0 || z === 3 ? '#b03a6a' : (x + z) % 2 ? '#7a4fc0' : '#9a6fe0')); return v; };
-const column = (tall) => { const v = new Vox(); v.box(0, 0, 0, 3, 1, 3, '#d9d4e6'); v.box(1, 1, 1, 1, tall, 1, (x, y) => (y % 2 ? '#efeaf8' : '#d9d4e6')); if (tall > 4) v.box(0, tall + 1, 0, 3, 1, 3, '#d9d4e6'); return v; };
-const portal = () => { const v = new Vox(); v.box(0, 0, 0, 2, 7, 2, '#8f88a6').box(6, 0, 0, 2, 7, 2, '#8f88a6').box(0, 7, 0, 8, 2, 2, '#a59ec0'); v.box(2, 0, 0, 4, 7, 1, (x, y) => ((x + y) % 2 ? '#6fe0ff' : '#a98bff')); return v; };
-const tent = (c) => { const v = new Vox(); for (let i = 0; i < 3; i++) v.box(i, i, 0, 6 - 2 * i, 1, 4, (x) => (x % 2 ? c : '#f3ead2')); v.set(2, 0, 3, '#3a2a1a').set(3, 0, 3, '#3a2a1a'); return v; };
+export const house = (roof, tall = 3) => { const v = new Vox(); v.box(0, 0, 0, 5, tall, 4, '#efe3c2'); v.box(2, 0, 3, 1, 2, 1, '#5a3a20'); v.set(0, tall - 1, 3, '#7fb7d6').set(4, tall - 1, 3, '#7fb7d6'); v.box(0, tall, 0, 5, 1, 4, roof); v.box(1, tall + 1, 1, 3, 1, 2, tint(roof, 0.9)); return v; };
+export const carpet = () => { const v = new Vox(); v.box(0, 0, 0, 7, 1, 4, (x, y, z) => (x === 0 || x === 6 ? '#e8b93a' : z === 0 || z === 3 ? '#b03a6a' : (x + z) % 2 ? '#7a4fc0' : '#9a6fe0')); return v; };
+export const column = (tall) => { const v = new Vox(); v.box(0, 0, 0, 3, 1, 3, '#d9d4e6'); v.box(1, 1, 1, 1, tall, 1, (x, y) => (y % 2 ? '#efeaf8' : '#d9d4e6')); if (tall > 4) v.box(0, tall + 1, 0, 3, 1, 3, '#d9d4e6'); return v; };
+export const portal = () => { const v = new Vox(); v.box(0, 0, 0, 2, 7, 2, '#8f88a6').box(6, 0, 0, 2, 7, 2, '#8f88a6').box(0, 7, 0, 8, 2, 2, '#a59ec0'); v.box(2, 0, 0, 4, 7, 1, (x, y) => ((x + y) % 2 ? '#6fe0ff' : '#a98bff')); return v; };
+export const tent = (c) => { const v = new Vox(); for (let i = 0; i < 3; i++) v.box(i, i, 0, 6 - 2 * i, 1, 4, (x) => (x % 2 ? c : '#f3ead2')); v.set(2, 0, 3, '#3a2a1a').set(3, 0, 3, '#3a2a1a'); return v; };
 
 /** A whole stepped pyramid for the map, n steps high, coming to a point with a gold cap. Its front-left corner is at (0, 0, 0) and it runs back to z = -(2n - 2). */
-function pyramid(n) {
+export function pyramid(n) {
   const v = new Vox();
   for (let i = 0; i < n; i++) {
     const w = 2 * (n - i) - 1, c = i === n - 1 ? '#f0c64a' : tint('#b98a48', (i % 2 ? 1.08 : 0.94) + i * 0.02);
@@ -121,6 +121,29 @@ function buildMap() {
   return { v, stops, height, top };
 }
 
+/** Which road a quest is on: an index into ROADS. */
+export const roadOf = (q) => (q.kind === 'digital' ? 3 : q.xp === 10 ? 0 : q.xp === 5 ? 1 : 2);
+
+/**
+ * The student's character as a traveller. It walks the green road, and on the others it rides: a camel in
+ * the desert, a ship at sea, a flying carpet over the highland. unit is the picture's pixels per block.
+ * Returns { mover, board(k) }: place `mover` with left/top, and call board(k) to change rides.
+ */
+export function traveller(look, unit) {
+  const pin = (pic, foot) => { pic.style.left = -foot[0] + 'px'; pic.style.top = -foot[1] + 'px'; return pic; };
+  const me = characterSprite(look, { scale: unit * 0.32, yaw: 24 });
+  const rider = h('div', { class: 'rider' }, pin(me.canvas, me.feet));
+  const rides = ROADS.map((road, k) => {
+    if (k === 1) return null;
+    const m = render(k === 0 ? buildCamel() : k === 3 ? carpet() : buildBoat(), { scale: unit * (k === 0 ? 1.15 : k === 2 ? 0.9 : 0.8), yaw: k === 0 ? 0 : -14, pitch: PITCH - 14, grain: 0.05 });
+    const c = pin(m.canvas, m.at(k === 0 ? 2.5 : k === 3 ? 3.5 : 6, 0, k === 3 ? 2 : 1)); c.hidden = true; return c;
+  });
+  const mover = h('div', { class: 'mover' }, h('div', { class: 'mover-bob' }, ...rides.filter(Boolean), rider));
+  const LIFT = [4.4, 0, 1.6, 1]; // how high the rider sits on each road's ride, in blocks
+  const board = (k) => { rides.forEach((c, i) => { if (c) c.hidden = i !== k; }); rider.style.transform = 'translateY(' + -LIFT[k] * unit + 'px)'; mover.classList.toggle('ship', k === 2); };
+  return { mover, board };
+}
+
 /** The map. opts: { waiting: Set of quest ids, open(quest) }. */
 export function questMap(app, opts) {
   const host = h('div', { class: 'qmap' });
@@ -134,20 +157,9 @@ export function questMap(app, opts) {
     r.canvas.className = 'qmap-land';
     const layer = h('div', { class: 'qmap-layer' + (calm() ? ' calm' : ''), style: { fontSize: scale + 'px' } });
     const place = (el, at) => { el.style.left = at[0] + 'px'; el.style.top = at[1] + 'px'; return el; };
-    const pin = (pic, foot) => { pic.style.left = -foot[0] + 'px'; pic.style.top = -foot[1] + 'px'; return pic; };
 
-    // One traveller for the whole map: the student's own character. It walks the green road, and on the
-    // others it rides: a camel in the desert, a ship at sea, a flying carpet over the highland.
-    const me = characterSprite(app.me.look, { scale: scale * 0.32, yaw: 24 });
-    const rider = h('div', { class: 'rider' }, pin(me.canvas, me.feet));
-    const rides = ROADS.map((road, k) => {
-      if (k === 1) return null;
-      const m = render(k === 0 ? buildCamel() : k === 3 ? carpet() : buildBoat(), { scale: scale * (k === 0 ? 1.15 : k === 2 ? 0.9 : 0.8), yaw: k === 0 ? 0 : -14, pitch: PITCH - 14, grain: 0.05 });
-      const c = pin(m.canvas, m.at(k === 0 ? 2.5 : k === 3 ? 3.5 : 6, 0, k === 3 ? 2 : 1)); c.hidden = true; return c;
-    });
-    const mover = h('div', { class: 'mover' }, h('div', { class: 'mover-bob' }, ...rides.filter(Boolean), rider));
-    const LIFT = [4.4, 0, 1.6, 1]; // how high the rider sits on each road's ride, in blocks
-    const board = (k) => { rides.forEach((c, i) => { if (c) c.hidden = i !== k; }); rider.style.transform = 'translateY(' + -LIFT[k] * scale + 'px)'; mover.classList.toggle('ship', k === 2); };
+    // One traveller for the whole map: the student's own character.
+    const { mover, board } = traveller(app.me.look, scale);
     const beside = (k, at) => [at[0] - 7.5 * scale, at[1] + (k === 3 ? 0.5 : 2.2) * scale]; // next to the stop, not on top of its treasure
     // it waits where it last went, or at the port
     const lastId = sessionStorage.getItem('ascend.at');

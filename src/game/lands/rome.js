@@ -103,7 +103,7 @@ function acropolis() {
 }
 
 /** The arena: an oval of arches four storeys high, the outer wall broken away on one side. 44 wide, 20 high. */
-function arena() {
+export function arena() {
   const w = 44, d = 26, S = 5, breakAt = 27;
   const ring = (x, z) => Math.hypot((x + 0.5 - w / 2) / (w / 2), (z + 0.5 - d / 2) / (d / 2));
   const high = (x, z) => {

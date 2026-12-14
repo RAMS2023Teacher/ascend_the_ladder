@@ -59,7 +59,7 @@ const QUESTS = [
   // quest's link, `ask` is the label for a short answer the teacher will see, `pick` offers answers to tap.
   { id: 'earth', kind: 'digital', xp: 10, name: 'Fly to a Wonder', do: 'Fly to an ancient wonder in Google Earth and explore it in 3D.', link: 'https://earth.google.com/web/', linkName: 'Open Google Earth', item: 'Explorer’s Globe', icon: '🌍', steps: [
     { say: 'Open Google Earth in a new tab. Keep this tab open too.', go: true },
-    { say: 'Search for an ancient wonder. Which one did you fly to?', ask: 'Place', pick: ['Pyramids of Giza', 'Colosseum', 'Great Wall of China', 'Machu Picchu', 'Chichén Itzá', 'Stonehenge'] },
+    { say: 'Search for an ancient wonder. Which one did you fly to?', ask: 'Place', pick: ['Pyramids of Giza', 'Colosseum', 'Great Wall of China', 'Machu Picchu', 'Chichén Itzá', 'Great Sphinx'] },
     { say: 'Press the 3D button and circle around it. What is it built from?', ask: 'Built from' },
     { say: 'Zoom out. Is it near a river, a sea, mountains or desert? Why build it there?', ask: 'Why there' },
   ] },
@@ -78,7 +78,7 @@ const QUESTS = [
     { say: 'What one question would you ask a guide there?', ask: 'My question' },
   ] },
   { id: 'build3d', kind: 'digital', xp: 20, name: 'Build a Monument', do: 'Build a 3D model of an ancient monument in Tinkercad.', link: 'https://www.tinkercad.com/', linkName: 'Open Tinkercad', item: 'Builder’s Blocks', icon: '🧱', steps: [
-    { say: 'Choose a monument to build. Which one?', ask: 'Monument', pick: ['Pyramids of Giza', 'Colosseum', 'Great Wall of China', 'Machu Picchu', 'Chichén Itzá', 'Stonehenge'] },
+    { say: 'Choose a monument to build. Which one?', ask: 'Monument', pick: ['Pyramids of Giza', 'Colosseum', 'Great Wall of China', 'Machu Picchu', 'Chichén Itzá', 'Great Sphinx'] },
     { say: 'Look at pictures of it first. What shapes is it made of?', ask: 'Shapes' },
     { say: 'Open Tinkercad and build it from those shapes.', go: true },
     { say: 'What was the hardest part to build?', ask: 'Hardest part' },

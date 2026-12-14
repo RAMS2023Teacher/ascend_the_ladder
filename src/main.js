@@ -4,6 +4,7 @@ import { call as remote } from './data/remote.js';
 import { call as local, demoUser, resetDemo, DEMO_TEACHER } from './data/local.js';
 import { joinPage, homePage, questsPage, lookPage, ladderPage } from './views/student.js';
 import { previewCall } from './data/preview.js';
+import { adventurePage } from './views/adventure.js';
 import { teacherPage } from './views/teacher.js';
 import { displayPage } from './views/display.js';
 
@@ -40,7 +41,7 @@ const app = {
   },
   bar() {
     const old = document.querySelector('.topbar');
-    const link = (id, label) => h('button', { class: 'nav' + (app.page === id ? ' on' : ''), onclick: () => app.go(id) }, label);
+    const link = (id, label) => h('button', { class: 'nav' + (app.page === id || (id === 'quests' && app.page === 'quest') ? ' on' : ''), onclick: () => app.go(id) }, label);
     const links = app.role === 'teacher'
       ? [link('teacher', 'Teacher' + (app.waiting ? ' (' + app.waiting + ')' : '')), link('ladder', 'Ladder'), link('display', 'Display'), h('button', { class: 'nav', onclick: () => app.startPreview() }, 'Student view')]
       : app.role === 'student' ? [link('home', 'My Legend'), link('quests', 'Quests'), link('look', 'Character'), link('ladder', 'Ladder')] : [];
@@ -53,11 +54,11 @@ const app = {
     if (old) old.replaceWith(bar); else document.body.prepend(bar);
   },
   render() {
-    const pages = { home: homePage, quests: questsPage, look: lookPage, ladder: ladderPage, teacher: teacherPage, display: displayPage };
+    const pages = { home: homePage, quests: questsPage, quest: adventurePage, look: lookPage, ladder: ladderPage, teacher: teacherPage, display: displayPage };
     let page = app.page;
     if (app.role === 'new') { app.bar(); root.replaceChildren(joinPage(app)); return; }
     if (app.role === 'closed') { app.bar(); root.replaceChildren(h('div', { class: 'card join' }, h('h1', {}, 'Almost there'), h('p', {}, 'Ask your teacher to add you to the ladder.'))); return; }
-    if (!pages[page] || (app.role === 'student' && page === 'teacher') || (app.role === 'teacher' && ['home', 'quests', 'look'].includes(page))) page = app.role === 'teacher' ? 'teacher' : 'home';
+    if (!pages[page] || (app.role === 'student' && page === 'teacher') || (app.role === 'teacher' && ['home', 'quests', 'quest', 'look'].includes(page))) page = app.role === 'teacher' ? 'teacher' : 'home';
     app.page = page;
     document.body.classList.toggle('on-display', page === 'display');
     app.bar();
