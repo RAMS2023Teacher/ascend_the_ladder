@@ -224,7 +224,7 @@ body.on-display { overflow: hidden; } body.on-display .topbar { display: none; }
 .road-xp { font: max(18px, 2.9em)/1 var(--title); padding: .12em .3em .16em; background: #fffaf0; color: var(--ink); display: flex; align-items: center; }
 .road-name { font: max(15px, 2.2em)/1 var(--title); padding: .12em .45em .16em; display: grid; align-content: center; } .road-name small { font: 700 max(10px, .58em) var(--body); opacity: .9; }
 .road-sign.r5 .road-name { background: #3f8a3c; } .road-sign.r10 .road-name { background: #b97f12; } .road-sign.r20 .road-name { background: #256fb0; } .road-sign.rd .road-name { background: #6a3fb0; }
-.mover { position: absolute; width: 0; height: 0; z-index: 3; transition: left .7s ease-in-out, top .7s ease-in-out; pointer-events: none; } .mover canvas { position: absolute; }
+.mover { position: absolute; width: 0; height: 0; z-index: 7; transition: left .7s ease-in-out, top .7s ease-in-out; pointer-events: none; } .mover canvas { position: absolute; } .mover canvas[hidden] { display: none; } .mover-bob > canvas { filter: drop-shadow(0 0 1px #2a1808) drop-shadow(0 1px 0 #2a1808); } .rider { position: absolute; filter: drop-shadow(0 0 1px rgba(40, 24, 12, .9)); }
 .mover-bob { animation: bob 1.8s ease-in-out infinite; } .mover.ship .mover-bob { animation: rock 3.2s ease-in-out infinite alternate; } .mover.going .mover-bob { animation: hop .25s ease-in-out infinite; }
 .qmap-layer.calm * { animation: none !important; transition: none !important; }
 
@@ -235,3 +235,7 @@ body.on-display { overflow: hidden; } body.on-display .topbar { display: none; }
 .fact-text { font-size: 19px; line-height: 1.45; margin: 0; }
 .fact { margin-top: 12px; padding: 8px 10px; text-align: left; background: #fff6d6; border: 2px dashed var(--line); font-size: 15px; line-height: 1.35; } .fact strong { display: block; font: 18px var(--title); letter-spacing: .5px; }
 .part.has-note::after { content: '?'; position: absolute; top: 2px; right: 3px; width: 15px; height: 15px; font: 700 11px/15px var(--body); text-align: center; color: var(--ink); background: #ffe27a; border-radius: 50%; }
+.guide { margin-top: 14px; padding: 12px 14px 14px; background: #f1e9fb; border: 3px solid #6a3fb0; display: grid; gap: 10px; }
+.guide-dots { display: flex; align-items: center; gap: 6px; } .guide-dots span { width: 14px; height: 14px; border: 2px solid #6a3fb0; background: #fff; } .guide-dots span.done { background: #6a3fb0; } .guide-dots span.on { background: #ffe27a; } .guide-dots small { margin-left: 8px; color: var(--soft); font-weight: 700; }
+.guide-say { font-size: 21px; line-height: 1.3; margin: 0; } .guide a.btn { justify-self: start; } .guide input[type=text] { font-size: 18px; }
+.said-more { margin: -4px 0 10px; padding-left: 0; list-style: none; color: var(--ink); } .said-more li { padding: 2px 0 2px 10px; border-left: 4px solid #6a3fb0; margin-bottom: 3px; } .said-more strong { color: #6a3fb0; }

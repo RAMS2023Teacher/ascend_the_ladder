@@ -1,6 +1,6 @@
 // The quest map: a port with three ways out. Short trips go on foot along the green road, expeditions
 // by camel across the desert, great journeys by ship from island to island. Every stop is one quest;
-// the traveller for that road goes there when it is picked, and then the quest opens.
+// the student's own character goes there when it is picked (riding on three of the roads), and then the quest opens.
 import { h, calm } from '../ui.js';
 import { QUESTS } from '../shared/content.js';
 import { Vox, render, noise } from '../game/voxel.js';
@@ -124,7 +124,7 @@ function buildMap() {
 /** The map. opts: { waiting: Set of quest ids, open(quest) }. */
 export function questMap(app, opts) {
   const host = h('div', { class: 'qmap' });
-  let last = 0, timer = 0;
+  let last = 0, timer = 0, trip = 0;
   const draw = () => {
     const width = host.clientWidth;
     if (!width || width === last) return;
@@ -133,24 +133,44 @@ export function questMap(app, opts) {
     const r = render(v, { scale, yaw: 0, pitch: PITCH, grain: 0.04, pad: 0 });
     r.canvas.className = 'qmap-land';
     const layer = h('div', { class: 'qmap-layer' + (calm() ? ' calm' : ''), style: { fontSize: scale + 'px' } });
-    const sprite = (pic, foot, cls) => { pic.style.left = -foot[0] + 'px'; pic.style.top = -foot[1] + 'px'; return h('div', { class: 'mover ' + cls }, h('div', { class: 'mover-bob' }, pic)); };
     const place = (el, at) => { el.style.left = at[0] + 'px'; el.style.top = at[1] + 'px'; return el; };
+    const pin = (pic, foot) => { pic.style.left = -foot[0] + 'px'; pic.style.top = -foot[1] + 'px'; return pic; };
+
+    // One traveller for the whole map: the student's own character. It walks the green road, and on the
+    // others it rides: a camel in the desert, a ship at sea, a flying carpet over the highland.
+    const me = characterSprite(app.me.look, { scale: scale * 0.32, yaw: 24 });
+    const rider = h('div', { class: 'rider' }, pin(me.canvas, me.feet));
+    const rides = ROADS.map((road, k) => {
+      if (k === 1) return null;
+      const m = render(k === 0 ? buildCamel() : k === 3 ? carpet() : buildBoat(), { scale: scale * (k === 0 ? 1.15 : k === 2 ? 0.9 : 0.8), yaw: k === 0 ? 0 : -14, pitch: PITCH - 14, grain: 0.05 });
+      const c = pin(m.canvas, m.at(k === 0 ? 2.5 : k === 3 ? 3.5 : 6, 0, k === 3 ? 2 : 1)); c.hidden = true; return c;
+    });
+    const mover = h('div', { class: 'mover' }, h('div', { class: 'mover-bob' }, ...rides.filter(Boolean), rider));
+    const LIFT = [4.4, 0, 1.6, 1]; // how high the rider sits on each road's ride, in blocks
+    const board = (k) => { rides.forEach((c, i) => { if (c) c.hidden = i !== k; }); rider.style.transform = 'translateY(' + -LIFT[k] * scale + 'px)'; mover.classList.toggle('ship', k === 2); };
+    const beside = (k, at) => [at[0] - 7.5 * scale, at[1] + (k === 3 ? 0.5 : 2.2) * scale]; // next to the stop, not on top of its treasure
+    // it waits where it last went, or at the port
+    const lastId = sessionStorage.getItem('ascend.at');
+    let home = null;
+    ROADS.forEach((road, k) => road.quests().slice(0, 9).forEach((q, i) => { if (q.id === lastId) home = [k, r.at(stops[k][i][0] + 0.5, height(k, stops[k][i][0], stops[k][i][1]) + 2, stops[k][i][1] + 0.5)]; }));
+    if (home) { board(home[0]); place(mover, beside(home[0], home[1])); } else { board(1); place(mover, r.at(ROADS[1].start[0] + 0.5, top(ROADS[1].start[0], ROADS[1].start[1]) + 1, ROADS[1].start[1] + 0.5)); }
+    layer.append(mover);
 
     ROADS.forEach((road, k) => {
-      const here = r.at(road.start[0] + 0.5, k === 2 ? -1 : top(road.start[0], road.start[1]) + (k === 3 ? 3 : 1), road.start[1] + 0.5);
-      // who travels this road: the student on foot, a camel, a ship
-      let mover;
-      if (k === 1) { const s = characterSprite(app.me.look, { scale: scale * 0.32, yaw: 24 }); mover = sprite(s.canvas, s.feet, 'walker'); }
-      else { const m = render(k === 0 ? buildCamel() : k === 3 ? carpet() : buildBoat(), { scale: scale * (k === 0 ? 0.75 : 0.7), yaw: k === 0 ? 0 : -14, pitch: PITCH - 14, grain: 0.05 }); mover = sprite(m.canvas, m.at(k === 0 ? 2.5 : k === 3 ? 3.5 : 6, 0, k === 3 ? 2 : 1), ['camel', '', 'ship', 'carpet'][k]); }
-      layer.append(place(mover, here));
       layer.append(place(h('div', { class: 'road-sign r' + road.id }, h('span', { class: 'road-xp' }, road.tag), h('span', { class: 'road-name' }, road.name, h('small', {}, road.by))), [r.at(k === 2 ? 12 : 11, 0, road.start[1])[0], r.at(11, k === 3 ? HIGH : 0, [20, 38, 78, -6][k])[1]]));
       road.quests().slice(0, 9).forEach((q, i) => {
         const at = r.at(stops[k][i][0] + 0.5, height(k, stops[k][i][0], stops[k][i][1]) + 2, stops[k][i][1] + 0.5);
         const got = app.me.items[q.id] || 0, waiting = opts.waiting.has(q.id);
         const stop = h('button', { class: 'stop r' + road.id + (waiting ? ' waiting' : got ? ' done' : ''), title: q.name, onclick: () => {
-          if (calm()) return opts.open(q);
-          place(mover, [at[0], at[1] + (k === 3 ? -1.5 : 0.5) * scale]); mover.classList.add('going');
-          setTimeout(() => { mover.classList.remove('going'); opts.open(q); }, 750);
+          sessionStorage.setItem('ascend.at', q.id);
+          const to = beside(k, at);
+          if (calm()) { board(k); place(mover, to); return opts.open(q); }
+          // a longer trip takes longer, so the pace looks the same everywhere
+          const far = Math.hypot(to[0] - parseFloat(mover.style.left), to[1] - parseFloat(mover.style.top)) / scale;
+          const secs = Math.max(0.5, Math.min(2.2, far / 45));
+          mover.style.transitionDuration = secs + 's';
+          board(k); place(mover, to); mover.classList.add('going');
+          clearTimeout(trip); trip = setTimeout(() => { mover.classList.remove('going'); opts.open(q); }, secs * 1000 + 80);
         } },
           itemPic(q.id, 'stop-pic'),
           waiting ? h('span', { class: 'stop-mark' }, '⏳') : got ? h('span', { class: 'stop-mark' }, '✓' + (got > 1 ? '×' + got : '')) : null,

@@ -20,8 +20,8 @@ test('the Sheet is made once, with text tabs, and rows survive a round trip', ()
 test('claim, approve, remove: row numbers stay right', () => {
   const s = loadServer();
   s.api(OWNER, 'addPeople', { text: 'Ari, ari@school.test\nBea, bea@school.test\nCruz, cruz@school.test', team: 'Team 1' });
-  s.api('ari@school.test', 'claim', { quest: 'haiku', note: 'notebook' });
-  s.api('bea@school.test', 'claim', { quest: 'novel', note: 'read it' });
+  s.api('ari@school.test', 'claim', { quest: 'haiku', note: 'I wrote it in my notebook.' });
+  s.api('bea@school.test', 'claim', { quest: 'novel', note: 'I read the whole book.' });
   s.api('ari@school.test', 'cancel', { id: s.api('ari@school.test', 'boot').me.claims[0].id });
   const t = s.api(OWNER, 'teacher');
   assert.equal(t.pending.length, 1);

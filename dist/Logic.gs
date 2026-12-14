@@ -155,7 +155,9 @@ function handle_(store, who, method, args, now) {
       const quest = need_(QUESTS.find((q) => q.id === a.quest), 'That quest was not found.');
       const open = store.all('Claims').find((c) => c.person === me.id && c.quest === quest.id && c.status === 'pending');
       if (open) throw new Error('You already sent this one in. Your teacher is checking it.');
-      const note = need_(text_(a.note, 300), 'Tell your teacher where to find your work.');
+      // a full sentence about what was done; a guided quest adds its answers after it, so the room is larger
+      const note = text_(a.note, 900);
+      if (note.split(' ').filter(Boolean).length < 4) throw new Error('Write a full sentence telling your teacher what you did.');
       store.insert('Claims', { id: id_(), person: me.id, quest: quest.id, xp: String(quest.xp), status: 'pending', note, link: link_(a.link), reply: '', by: '', created_at: now, decided_at: '' });
       return mine_(store, me, cfg);
     }

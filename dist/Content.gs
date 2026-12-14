@@ -55,12 +55,46 @@ const QUESTS = [
   { id: 'mrnicky', xp: 20, name: 'Mr. Nicky Wannabe', do: 'Rewrite a popular song so the lyrics are all about the civilization we are studying.', list: ['Pick a popular song', 'Change the lyrics to be about this civilization', 'Performing is not required, but definitely encouraged'], item: 'Golden Lyre', icon: '🎵' },
   { id: 'horses', xp: 20, name: 'Horses in History', do: 'Create a slides presentation on how horses played a role in human history.', link: 'https://www.oerproject.com/OER-Materials/OER-Media/HTML-Articles/BHP/Unit5/Horses-and-Humans?&lsid=6931392f-730f-4849-8685-fd0c692143c9', linkName: 'Read the article', item: 'War Horse', icon: '🐎' },
   // Digital voyages: explore real places and objects in 3D. `kind: 'digital'` gives them their own road on the map.
-  { id: 'earth', kind: 'digital', xp: 10, name: 'Fly to a Wonder', do: 'Fly to an ancient wonder in Google Earth and explore it in 3D.', list: ['Pick a place: the pyramids, the Colosseum, the Great Wall, Machu Picchu…', 'Look at it from every side', 'Write 3 things you noticed', 'Take a screenshot'], link: 'https://earth.google.com/web/', linkName: 'Open Google Earth', item: 'Explorer’s Globe', icon: '🌍' },
-  { id: 'museum3d', kind: 'digital', xp: 10, name: 'Artifact in 3D', do: 'Pick a museum artifact in 3D, turn it all the way around, and sketch it.', list: ['What is it made of?', 'What was it used for?', 'What surprised you when you saw the back?'], link: 'https://sketchfab.com/britishmuseum', linkName: 'British Museum in 3D', item: 'Crystal Prism', icon: '💎' },
-  { id: 'walk', kind: 'digital', xp: 10, name: 'Walk Through History', do: 'Take a virtual walk through a historic place or museum.', list: ['Pick a place', 'Move around with the arrows', 'Describe 3 things you saw', 'Write one question you would ask a guide'], link: 'https://artsandculture.google.com/', linkName: 'Open Arts & Culture', item: 'Traveler’s Boots', icon: '🥾' },
-  { id: 'build3d', kind: 'digital', xp: 20, name: 'Build a Monument', do: 'Build a 3D model of an ancient monument in Tinkercad.', list: ['Pick a monument', 'Study pictures of it first', 'Build it from shapes', 'Paste the link to your design'], link: 'https://www.tinkercad.com/', linkName: 'Open Tinkercad', item: 'Builder’s Blocks', icon: '🧱' },
-  { id: 'replica', kind: 'digital', xp: 20, name: 'Artifact Replica', do: 'Design a 3D replica of an ancient artifact, like a vase, a mask or a coin.', list: ['Pick a real artifact', 'Model it in Tinkercad', 'Write who made it and what it was for', 'Paste the link to your design'], link: 'https://www.tinkercad.com/', linkName: 'Open Tinkercad', item: 'Golden Mask', icon: '🗿' },
-  { id: 'tourguide', kind: 'digital', xp: 20, name: 'Tour Guide', do: 'Make a slides tour of three historic places, with a picture and a fact for each.', list: ['Visit each place in Google Earth', 'Add a screenshot of each', 'Write one fact per place', 'Say why you chose them'], link: 'https://earth.google.com/web/', linkName: 'Open Google Earth', item: 'Guide’s Lantern', icon: '🏮' },
+  // `steps` makes a quest a guided lesson, one step on screen at a time: `say` is the instruction, `go: true` shows the
+  // quest's link, `ask` is the label for a short answer the teacher will see, `pick` offers answers to tap.
+  { id: 'earth', kind: 'digital', xp: 10, name: 'Fly to a Wonder', do: 'Fly to an ancient wonder in Google Earth and explore it in 3D.', link: 'https://earth.google.com/web/', linkName: 'Open Google Earth', item: 'Explorer’s Globe', icon: '🌍', steps: [
+    { say: 'Open Google Earth in a new tab. Keep this tab open too.', go: true },
+    { say: 'Search for an ancient wonder. Which one did you fly to?', ask: 'Place', pick: ['Pyramids of Giza', 'Colosseum', 'Great Wall of China', 'Machu Picchu', 'Chichén Itzá', 'Stonehenge'] },
+    { say: 'Press the 3D button and circle around it. What is it built from?', ask: 'Built from' },
+    { say: 'Zoom out. Is it near a river, a sea, mountains or desert? Why build it there?', ask: 'Why there' },
+  ] },
+  { id: 'museum3d', kind: 'digital', xp: 10, name: 'Artifact in 3D', do: 'Pick a museum artifact in 3D, turn it all the way around, and sketch it.', link: 'https://sketchfab.com/britishmuseum', linkName: 'British Museum in 3D', item: 'Crystal Prism', icon: '💎', steps: [
+    { say: 'Open the museum’s 3D models in a new tab.', go: true },
+    { say: 'Pick one artifact that catches your eye. What is it called?', ask: 'Artifact' },
+    { say: 'Drag to turn it all the way around. What is it made of?', ask: 'Made of' },
+    { say: 'Look at the back and underneath. What surprised you?', ask: 'Surprise' },
+    { say: 'What do you think it was used for?', ask: 'Used for' },
+    { say: 'Sketch it on paper from your favourite side.' },
+  ] },
+  { id: 'walk', kind: 'digital', xp: 10, name: 'Walk Through History', do: 'Take a virtual walk through a historic place or museum.', link: 'https://artsandculture.google.com/', linkName: 'Open Arts & Culture', item: 'Traveler’s Boots', icon: '🥾', steps: [
+    { say: 'Open Google Arts & Culture in a new tab.', go: true },
+    { say: 'Search for a historic place or a museum and step inside. Where are you?', ask: 'Place' },
+    { say: 'Walk around with the arrows. Name three things you can see.', ask: 'I saw' },
+    { say: 'What one question would you ask a guide there?', ask: 'My question' },
+  ] },
+  { id: 'build3d', kind: 'digital', xp: 20, name: 'Build a Monument', do: 'Build a 3D model of an ancient monument in Tinkercad.', link: 'https://www.tinkercad.com/', linkName: 'Open Tinkercad', item: 'Builder’s Blocks', icon: '🧱', steps: [
+    { say: 'Choose a monument to build. Which one?', ask: 'Monument', pick: ['Pyramids of Giza', 'Colosseum', 'Great Wall of China', 'Machu Picchu', 'Chichén Itzá', 'Stonehenge'] },
+    { say: 'Look at pictures of it first. What shapes is it made of?', ask: 'Shapes' },
+    { say: 'Open Tinkercad and build it from those shapes.', go: true },
+    { say: 'What was the hardest part to build?', ask: 'Hardest part' },
+  ] },
+  { id: 'replica', kind: 'digital', xp: 20, name: 'Artifact Replica', do: 'Design a 3D replica of an ancient artifact, like a vase, a mask or a coin.', link: 'https://www.tinkercad.com/', linkName: 'Open Tinkercad', item: 'Golden Mask', icon: '🗿', steps: [
+    { say: 'Pick a real artifact to copy. Which one?', ask: 'Artifact', pick: ['A vase', 'A mask', 'A coin', 'A statue', 'A tool'] },
+    { say: 'Find out about the real one. Who made it, and what was it for?', ask: 'About it' },
+    { say: 'Open Tinkercad and model your replica.', go: true },
+    { say: 'Which detail are you proudest of?', ask: 'Proud of' },
+  ] },
+  { id: 'tourguide', kind: 'digital', xp: 20, name: 'Tour Guide', do: 'Make a slides tour of three historic places, with a picture and a fact for each.', link: 'https://earth.google.com/web/', linkName: 'Open Google Earth', item: 'Guide’s Lantern', icon: '🏮', steps: [
+    { say: 'Choose three historic places for your tour. Which ones?', ask: 'Places' },
+    { say: 'Visit each one in Google Earth and take a screenshot.', go: true },
+    { say: 'Put each screenshot on its own slide and add one fact.' },
+    { say: 'Which of the three would you most like to visit, and why?', ask: 'My favourite' },
+  ] },
 ];
 
 // Character parts. `rank` is the rung (index into RANKS) a student must reach to wear it.

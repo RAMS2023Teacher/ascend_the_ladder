@@ -28,6 +28,7 @@ test('every quest in the doc is here, with 5, 10 or 20 XP and a treasure', () =>
   const digital = QUESTS.filter((q) => q.kind === 'digital');
   assert.equal(digital.length, 6);
   for (const q of digital) assert.match(q.link, /^https:\/\//, q.id);
+  for (const q of digital) for (const st of q.steps) assert.ok(st.say.split(/\s+/).length <= 20, q.id + ' has a step that says too much');
   assert.equal(new Set(QUESTS.map((q) => q.id)).size, QUESTS.length);
   for (const q of QUESTS) { assert.ok(q.item && q.icon && q.do, q.id); assert.ok(q.do.split(/\s+/).length <= 20, q.id + ' says too much'); }
 });
@@ -52,9 +53,10 @@ test('a quest goes from student to teacher to XP and a treasure', () => {
   assert.equal(me.ok, false);
   assert.equal(run(s, OWNER, 'boot').board.people.length, 0, 'a self-typed name is hidden until a teacher lets it in');
   run(s, OWNER, 'savePerson', { id: me.id, ok: true });
-  me = run(s, kid('ari'), 'claim', { quest: 'border', note: 'In the bin' });
+  me = run(s, kid('ari'), 'claim', { quest: 'border', note: 'I drew it and put it in the bin.' });
   assert.equal(me.xp, 0);
-  assert.throws(() => run(s, kid('ari'), 'claim', { quest: 'border', note: 'Again' }), /already/);
+  assert.throws(() => run(s, kid('ari'), 'claim', { quest: 'border', note: 'I did it once more.' }), /already/);
+  assert.throws(() => run(s, kid('ari'), 'claim', { quest: 'haiku', note: 'Done' }), /full sentence/);
   const t = run(s, OWNER, 'teacher');
   assert.equal(t.pending.length, 1);
   run(s, OWNER, 'decide', { id: t.pending[0].id, ok: true });
@@ -68,7 +70,7 @@ test('students cannot do teacher things, or touch each other', () => {
   run(s, OWNER, 'addPeople', { text: 'Ari, ari@school.test, 30\nBea, bea@school.test', team: 'Team 3' });
   for (const m of ['teacher', 'decide', 'award', 'savePerson', 'removePerson', 'addPeople', 'saveSetup']) assert.throws(() => run(s, kid('ari'), m, {}), /Only a teacher/, m);
   assert.throws(() => run(s, kid('stranger'), 'board'), /Join/);
-  const bea = run(s, kid('bea'), 'claim', { quest: 'haiku', note: 'x' });
+  const bea = run(s, kid('bea'), 'claim', { quest: 'haiku', note: 'I wrote a haiku about the Nile.' });
   run(s, kid('ari'), 'cancel', { id: bea.claims[0].id });
   assert.equal(run(s, kid('bea'), 'boot').me.claims.length, 1, "Ari cannot cancel Bea's request");
   const ari = run(s, kid('ari'), 'boot');
@@ -117,7 +119,7 @@ test('the teacher\'s student view answers as an example student and touches noth
   assert.equal(b.role, 'student');
   assert.equal(b.cfg.ranks[b.me.rung].id, 'merchant');
   assert.deepEqual(b.board.people.map((p) => p.name + ':' + p.xp).sort(), ['Ari:30', 'Sam (example):45']);
-  assert.equal((await call('claim', { quest: 'flag', note: 'On my desk' })).claims.filter((c) => c.status === 'pending').length, 2);
+  assert.equal((await call('claim', { quest: 'flag', note: 'I made a flag, it is on my desk.' })).claims.filter((c) => c.status === 'pending').length, 2);
   await assert.rejects(call('teacher'), /Only a teacher/);
   assert.equal(JSON.stringify(s.db), before);
 });

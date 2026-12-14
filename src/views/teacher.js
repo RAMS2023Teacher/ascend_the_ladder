@@ -56,6 +56,7 @@ export function teacherPage(app) {
       h('button', { class: 'btn', onclick: () => { if (confirm('Approve all ' + all.length + ' requests with the XP and notes shown?')) all.forEach((c) => { const d = drafts.get(c.id) || {}; decide(c, true, Number(d.xp != null ? d.xp : c.xp), d.reply || ''); }); } }, 'Approve all ' + all.length)) : null;
     return h('div', { class: 'stack' }, approveAll, data.pending.map((c) => {
       const q = questOf(c.quest);
+      const [said, ...more] = String(c.note).split(' | '); // a guided quest sends its answers after the student's sentence
       const draft = drafts.get(c.id) || {};
       const xp = h('input', { type: 'number', class: 'xp-in', value: draft.xp != null ? draft.xp : c.xp, min: 0, max: 100, 'aria-label': 'XP' });
       const reply = h('input', { type: 'text', maxLength: 200, placeholder: 'A note for ' + c.name + ' (optional)', value: draft.reply || '' });
@@ -64,7 +65,8 @@ export function teacherPage(app) {
       const card = h('div', { class: 'card request' },
         h('div', { class: 'row between' }, h('h2', {}, c.name, h('span', { class: 'muted' }, ' · ' + c.team)), h('span', { class: 'muted' }, ago(c.at))),
         h('p', {}, itemPic(c.quest, 'quest-icon'), ' ', h('strong', {}, q.name), ' ', h('span', { class: 'muted' }, q.do)),
-        h('p', { class: 'said' }, '“' + c.note + '”'),
+        h('p', { class: 'said' }, '“' + said + '”'),
+        more.length ? h('ul', { class: 'said-more' }, more.map((m) => { const at = m.indexOf(': '); return h('li', {}, at > 0 ? h('strong', {}, m.slice(0, at + 1)) : null, at > 0 ? m.slice(at + 1) : m); })) : null,
         c.link ? h('p', {}, h('a', { href: c.link, target: '_blank', rel: 'noopener' }, 'Open their work ↗')) : null,
         reply,
         h('div', { class: 'row' }, h('button', { class: 'btn gold', onclick: send(true) }, 'Approve'), xp, h('span', {}, 'XP'), h('span', { class: 'grow' }),
