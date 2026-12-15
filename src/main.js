@@ -45,7 +45,8 @@ const app = {
     const link = (id, label) => h('button', { class: 'nav' + (app.page === id || (id === 'quests' && app.page === 'quest') ? ' on' : ''), onclick: () => app.go(id) }, label);
     const links = app.role === 'teacher'
       ? [link('teacher', 'Teacher' + (app.waiting ? ' (' + app.waiting + ')' : '')), link('ladder', 'Ladder'), link('display', 'Display'), h('button', { class: 'nav', onclick: () => app.startPreview() }, 'Student view')]
-      : app.role === 'student' ? [link('home', 'My Legend'), link('quests', 'Quests'), link('look', 'Character'), link('ladder', 'Ladder'), link('game', 'Game'), h('button', { class: 'nav', onclick: () => feedbackModal(app) }, 'Feedback')] : [];
+      : app.role === 'student' ? [link('home', 'My Legend'), link('quests', 'Quests'), link('look', 'Character'), link('ladder', 'Ladder'), link('game', 'Game'), h('button', { class: 'nav', onclick: () => feedbackModal(app) }, 'Feedback'),
+        app.cfg && app.cfg.studentGuide ? h('a', { class: 'nav', href: app.cfg.studentGuide, target: '_blank', rel: 'noopener' }, 'How to play') : null] : [];
     const bar = h('header', { class: 'topbar' }, h('div', { class: 'brand' }, h('span', { class: 'brand-a' }, 'Ascend the Ladder'), h('span', { class: 'brand-b' }, 'of Ancient Legends')), h('nav', {}, links),
       h('button', { class: 'motion-btn', title: 'Turn movement on or off', onclick: () => { setMotion(calm()); app.render(); } }, calm() ? 'Motion: off' : 'Motion: on'),
       demo ? h('select', { class: 'demo-as', title: 'Demo: who is signed in', onchange: (e) => { sessionStorage.setItem('ascend.as', e.target.value); location.reload(); } },

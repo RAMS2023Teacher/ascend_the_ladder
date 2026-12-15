@@ -38,6 +38,7 @@ html.calm-all .loader * { animation: none !important; } html.calm-all .dots::aft
 .topbar nav { display: flex; gap: 6px; flex: 1; flex-wrap: wrap; }
 .nav { font: 22px var(--title); color: #fff3d6; background: none; border: 0; padding: 4px 12px; cursor: pointer; border-bottom: 4px solid transparent; }
 .nav:hover { color: #fff; } .nav.on { color: var(--ink); background: var(--gold); border-bottom-color: var(--gold-d); }
+a.nav { text-decoration: none; display: inline-block; }
 .preview-bar { flex-basis: 100%; display: flex; gap: 12px; align-items: center; justify-content: center; background: #fdf0c2; color: var(--ink); border: 3px solid var(--line); padding: 4px 10px; font-weight: 700; }
 .demo-as { font: 14px var(--body); padding: 4px; width: auto !important; }
 

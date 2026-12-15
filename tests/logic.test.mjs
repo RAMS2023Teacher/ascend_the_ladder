@@ -239,6 +239,8 @@ test('each teacher chooses when their students play: the school rule, their own 
 
 test('setup refuses rungs that do not climb', () => {
   const s = memory();
+  assert.equal(run(s, OWNER, 'saveSetup', { studentGuide: 'https://docs.google.com/presentation/d/abc' }).cfg.studentGuide, 'https://docs.google.com/presentation/d/abc');
+  assert.equal(run(s, OWNER, 'saveSetup', { studentGuide: 'javascript:alert(1)' }).cfg.studentGuide, '');
   assert.throws(() => run(s, OWNER, 'saveSetup', { mins: [0, 10, 5, 40, 70, 100, 140, 180, 250] }), /more XP/);
   assert.equal(run(s, OWNER, 'saveSetup', { mins: [0, 5, 25, 50, 75, 100, 150, 200, 300] }).cfg.ranks[8].min, 300);
 });

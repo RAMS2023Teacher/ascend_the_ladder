@@ -111,6 +111,7 @@ export function config_(store, email) {
     gameRuns: runs >= 1 && runs <= 20 ? runs : 3,
     game: play_(json_(get('game:' + (email || '')), {})),
     guideLink: link_(get('guideLink')),
+    studentGuide: link_(get('studentGuide')),
   };
 }
 
@@ -517,7 +518,7 @@ export function handle_(store, who, method, args, now) {
     }
     case 'saveSetup': {
       const put = (k, v) => (store.all('Settings').find((r) => r.id === k) ? store.update('Settings', k, { value: v }) : store.insert('Settings', { id: k, value: v }));
-      if (!owner && ['mins', 'teams', 'openJoin', 'gameRank', 'gameRuns', 'guideLink'].some((k) => a[k] != null)) throw new Error('Only the admin can change that.');
+      if (!owner && ['mins', 'teams', 'openJoin', 'gameRank', 'gameRuns', 'guideLink', 'studentGuide'].some((k) => a[k] != null)) throw new Error('Only the admin can change that.');
       if (a.mins != null) {
         const mins = a.mins.map((m) => Math.round(Number(m)));
         if (mins.length !== RANKS.length || mins[0] !== 0 || mins.some((m, i) => !Number.isFinite(m) || (i > 0 && m <= mins[i - 1]))) throw new Error('Each rung needs more XP than the one below it.');
@@ -532,6 +533,7 @@ export function handle_(store, who, method, args, now) {
       if (a.gameRank != null) put('gameRank', String(Math.max(0, Math.min(RANKS.length - 1, Math.round(Number(a.gameRank)) || 0))));
       if (a.gameRuns != null) put('gameRuns', String(Math.max(1, Math.min(20, Math.round(Number(a.gameRuns)) || 3))));
       if (a.guideLink != null) put('guideLink', link_(a.guideLink));
+      if (a.studentGuide != null) put('studentGuide', link_(a.studentGuide));
       if (a.display != null) put('display:' + email, JSON.stringify(display_(a.display)));
       if (a.game != null) put('game:' + email, JSON.stringify(play_(a.game)));
       return { cfg: config_(store, email) };

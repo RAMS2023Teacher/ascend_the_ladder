@@ -260,7 +260,7 @@ export function teacherPage(app) {
 
   // the email the admin sends a new teacher: it opens in Gmail to read over and send
   const invite = (t) => {
-    const link = app.params.link || location.href.split(/[?#]/)[0], guide = app.cfg.guideLink;
+    const link = app.params.link || location.href.split(/[?#]/)[0], guide = app.cfg.guideLink, kids = app.cfg.studentGuide;
     const body = ['Hi ' + t.name + ',', '', 'I have added you as a teacher on Ascend the Ladder, our quest ladder for social studies. Students do optional quests, you approve them, and their characters climb the ladder on your wall display.', '',
       'Open it here with your school Google account:', link, '', 'To get started:',
       '1. In Google Classroom, open a class, go to Grades, open the gear and choose "Download all grades as CSV".',
@@ -268,7 +268,8 @@ export function teacherPage(app) {
       '3. Do the same for each of your sections. Your students open the same link and are signed in already.',
       '4. Open Setup to choose what your wall display shows, then press "Open the display" on the classroom screen.',
       '5. When a student finishes a quest it appears under Requests for you to approve.', '',
-      guide ? 'A short slideshow with pictures of every step:' : null, guide || null, guide ? '' : null, 'Thanks!'].filter((x) => x != null).join('\n');
+      guide ? 'A short slideshow with pictures of every step:' : null, guide || null, guide ? '' : null,
+      kids ? 'A slideshow to show your students how to play (they also have it as “How to play” at the top of their page):' : null, kids || null, kids ? '' : null, 'Thanks!'].filter((x) => x != null).join('\n');
     window.open('https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(t.email) + '&su=' + encodeURIComponent('You are set up on Ascend the Ladder') + '&body=' + encodeURIComponent(body), '_blank', 'noopener');
   };
 
@@ -283,7 +284,8 @@ export function teacherPage(app) {
       h('div', { class: 'row' }, h('button', { class: 'btn gold', onclick: () => app.go('display') }, 'Open the display'), h('span', { class: 'muted' }, 'Press F11 for full screen, M to turn movement on or off, T for the next section, L for the next land, Esc to come back.')),
       h('div', { class: 'row show-picks' }, h('label', {}, 'Show', showWho), h('label', {}, 'Land', showLand)),
       h('p', { class: 'muted small' }, 'These are your own choices; other teachers have theirs. Move the mouse on the display to stay on one section or take turns. To start a screen straight on the display, add ?view=display to the end of the app link.'),
-      cfg.guideLink ? h('p', {}, h('a', { href: cfg.guideLink, target: '_blank', rel: 'noopener' }, 'How to use Ascend the Ladder (slideshow) ↗')) : null);
+      cfg.guideLink ? h('p', {}, h('a', { href: cfg.guideLink, target: '_blank', rel: 'noopener' }, 'How to use Ascend the Ladder (slideshow) ↗')) : null,
+      cfg.studentGuide ? h('p', {}, h('a', { href: cfg.studentGuide, target: '_blank', rel: 'noopener' }, 'How to play, for your students (slideshow) ↗')) : null);
     const play = cfg.game || { when: 'school', rank: cfg.gameRank, runs: cfg.gameRuns };
     const school = cfg.ranks[cfg.gameRank].name + ', ' + cfg.gameRuns + (cfg.gameRuns === 1 ? ' run' : ' runs') + ' a day';
     const when = h('select', {}, [['school', 'The school setting (' + school + ')'], ['rank', 'At a rank I choose'], ['quest', 'A ticket each time I approve a quest'], ['ticket', 'Only with tickets I hand out']].map(([v, t]) => h('option', { value: v, selected: v === play.when }, t)));
@@ -310,6 +312,7 @@ export function teacherPage(app) {
     const tName = h('input', { type: 'text', maxLength: 18, placeholder: 'Name, for example Mr Lee' }), tMail = h('input', { type: 'text', maxLength: 120, placeholder: 'School email' });
     const tTeam = h('select', {}, h('option', { value: '' }, 'No team'), teams.map((t) => h('option', { value: t }, t)));
     const guide = h('input', { type: 'url', value: cfg.guideLink, placeholder: 'https://docs.google.com/presentation/…' });
+    const kidGuide = h('input', { type: 'url', value: cfg.studentGuide, placeholder: 'https://docs.google.com/presentation/…' });
     const teachers = h('div', { class: 'card' }, h('h2', {}, 'Teachers'),
       h('p', { class: 'muted' }, 'Each teacher adds their own sections and sees only their own students. You are the admin: you can see everyone.'),
       h('table', { class: 'table' }, h('thead', {}, h('tr', {}, ['Teacher', 'Team', 'Sections', ''].map((t) => h('th', {}, t)))), h('tbody', {}, list.map((t) => h('tr', {},
@@ -326,7 +329,8 @@ export function teacherPage(app) {
         if (t && confirm('Open an email to ' + t.name + ' with the instructions now?')) invite(t);
       }) }, 'Add')),
       h('label', {}, 'Link to the how-to slideshow (goes in the email and on every teacher’s Setup page)', guide),
-      h('button', { class: 'btn', onclick: (e) => busy(e.target, () => save({ guideLink: guide.value })) }, 'Save link'));
+      h('label', {}, 'Link to the students’ slideshow (goes in the email and shows as “How to play” at the top of every student’s page)', kidGuide),
+      h('button', { class: 'btn', onclick: (e) => busy(e.target, () => save({ guideLink: guide.value, studentGuide: kidGuide.value })) }, 'Save links'));
 
     const mins = cfg.ranks.map((r, i) => h('input', { type: 'number', value: r.min, min: 0, disabled: i === 0, class: 'xp-in' }));
     const teamNames = h('input', { type: 'text', value: cfg.teams.join(', ') });
