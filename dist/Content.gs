@@ -77,6 +77,17 @@ const QUESTS = [
     { say: 'Walk around with the arrows. Name three things you can see.', ask: 'I saw' },
     { say: 'What one question would you ask a guide there?', ask: 'My question' },
   ] },
+  { id: 'tourguide', kind: 'digital', xp: 20, name: 'Tour Guide', do: 'Make a slides tour of three historic places, with a picture and a fact for each.', link: 'https://earth.google.com/web/', linkName: 'Open Google Earth', item: 'Guide’s Lantern', icon: '🏮', steps: [
+    { say: 'Choose three historic places for your tour. Which ones?', ask: 'Places' },
+    { say: 'Visit each one in Google Earth and take a screenshot.', go: true },
+    { say: 'Put each screenshot on its own slide and add one fact.' },
+    { say: 'Which of the three would you most like to visit, and why?', ask: 'My favourite' },
+  ] },
+];
+
+// Quests taken off the board for now (Tinkercad was not working in class). They cannot be sent in, but a treasure
+// already earned from one stays in the satchel, and moving one back into QUESTS brings it back.
+const RETIRED = [
   { id: 'build3d', kind: 'digital', xp: 20, name: 'Build a Monument', do: 'Build a 3D model of an ancient monument in Tinkercad.', link: 'https://www.tinkercad.com/', linkName: 'Open Tinkercad', item: 'Builder’s Blocks', icon: '🧱', steps: [
     { say: 'Choose a monument to build. Which one?', ask: 'Monument', pick: ['Pyramids of Giza', 'Colosseum', 'Great Wall of China', 'Machu Picchu', 'Chichén Itzá', 'Great Sphinx'] },
     { say: 'Look at pictures of it first. What shapes is it made of?', ask: 'Shapes' },
@@ -88,12 +99,6 @@ const QUESTS = [
     { say: 'Find out about the real one. Who made it, and what was it for?', ask: 'About it' },
     { say: 'Open Tinkercad and model your replica.', go: true },
     { say: 'Which detail are you proudest of?', ask: 'Proud of' },
-  ] },
-  { id: 'tourguide', kind: 'digital', xp: 20, name: 'Tour Guide', do: 'Make a slides tour of three historic places, with a picture and a fact for each.', link: 'https://earth.google.com/web/', linkName: 'Open Google Earth', item: 'Guide’s Lantern', icon: '🏮', steps: [
-    { say: 'Choose three historic places for your tour. Which ones?', ask: 'Places' },
-    { say: 'Visit each one in Google Earth and take a screenshot.', go: true },
-    { say: 'Put each screenshot on its own slide and add one fact.' },
-    { say: 'Which of the three would you most like to visit, and why?', ask: 'My favourite' },
   ] },
 ];
 

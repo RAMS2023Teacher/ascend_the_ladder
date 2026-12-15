@@ -2,7 +2,7 @@
 import { h, toast, calm, setMotion } from './ui.js';
 import { call as remote } from './data/remote.js';
 import { call as local, demoUser, resetDemo, DEMO_TEACHER } from './data/local.js';
-import { joinPage, homePage, questsPage, lookPage, ladderPage } from './views/student.js';
+import { joinPage, homePage, questsPage, lookPage, ladderPage, feedbackModal } from './views/student.js';
 import { previewCall } from './data/preview.js';
 import { adventurePage } from './views/adventure.js';
 import { teacherPage } from './views/teacher.js';
@@ -44,7 +44,7 @@ const app = {
     const link = (id, label) => h('button', { class: 'nav' + (app.page === id || (id === 'quests' && app.page === 'quest') ? ' on' : ''), onclick: () => app.go(id) }, label);
     const links = app.role === 'teacher'
       ? [link('teacher', 'Teacher' + (app.waiting ? ' (' + app.waiting + ')' : '')), link('ladder', 'Ladder'), link('display', 'Display'), h('button', { class: 'nav', onclick: () => app.startPreview() }, 'Student view')]
-      : app.role === 'student' ? [link('home', 'My Legend'), link('quests', 'Quests'), link('look', 'Character'), link('ladder', 'Ladder')] : [];
+      : app.role === 'student' ? [link('home', 'My Legend'), link('quests', 'Quests'), link('look', 'Character'), link('ladder', 'Ladder'), h('button', { class: 'nav', onclick: () => feedbackModal(app) }, 'Feedback')] : [];
     const bar = h('header', { class: 'topbar' }, h('div', { class: 'brand' }, h('span', { class: 'brand-a' }, 'Ascend the Ladder'), h('span', { class: 'brand-b' }, 'of Ancient Legends')), h('nav', {}, links),
       h('button', { class: 'motion-btn', title: 'Turn movement on or off', onclick: () => { setMotion(calm()); app.render(); } }, calm() ? 'Motion: off' : 'Motion: on'),
       demo ? h('select', { class: 'demo-as', title: 'Demo: who is signed in', onchange: (e) => { sessionStorage.setItem('ascend.as', e.target.value); location.reload(); } },

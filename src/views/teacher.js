@@ -3,6 +3,7 @@ import { h, modal, closeModal, toast, busy, ago, loading } from '../ui.js';
 import { QUESTS } from '../shared/content.js';
 import { questOf } from './parts.js';
 import { itemPic } from '../game/items.js';
+import { LANDS } from '../game/lands/index.js';
 
 export function teacherPage(app) {
   const box = h('div', {});
@@ -38,14 +39,14 @@ export function teacherPage(app) {
   const tabsBox = h('div', {});
   const drawTabs = () => {
     const newcomers = data.people.filter((p) => !p.ok && p.role !== 'teacher').length;
-    tabsBox.replaceChildren(h('div', { class: 'chips tabs' }, [['requests', 'Requests' + (data.pending.length ? ' (' + data.pending.length + ')' : '')], ['students', 'Students' + (newcomers ? ' (' + newcomers + ' new)' : '')], ['setup', 'Setup']]
+    tabsBox.replaceChildren(h('div', { class: 'chips tabs' }, [['requests', 'Requests' + (data.pending.length ? ' (' + data.pending.length + ')' : '')], ['students', 'Students' + (newcomers ? ' (' + newcomers + ' new)' : '')], ['feedback', 'Feedback' + ((data.feedback || []).length ? ' (' + data.feedback.length + ')' : '')], ['setup', 'Setup']]
       .map(([id, label]) => h('button', { class: 'chip' + (tab === id ? ' on' : ''), onclick: () => { tab = id; draw(); } }, label)), saving));
   };
   const draw = () => {
     app.teacherTab = tab;
     app.bar();
     drawTabs();
-    box.replaceChildren(tabsBox, tab === 'requests' ? requests() : tab === 'students' ? students() : setup());
+    box.replaceChildren(tabsBox, tab === 'requests' ? requests() : tab === 'students' ? students() : tab === 'feedback' ? feedback() : setup());
   };
 
   const requests = () => {
@@ -75,19 +76,45 @@ export function teacherPage(app) {
     }));
   };
 
+  // what students wrote in: bugs and ideas
+  const feedback = () => {
+    const list = data.feedback || [];
+    if (!list.length) return h('div', { class: 'card' }, h('h2', {}, 'No feedback yet'), h('p', { class: 'muted' }, 'Students can press Feedback at the top of their page to report a bug or suggest an idea. It shows up here.'));
+    return h('div', { class: 'stack' }, list.map((f) => h('div', { class: 'card feedback' },
+      h('div', { class: 'row' }, h('span', { class: 'kind ' + f.kind }, f.kind === 'bug' ? 'Bug' : 'Idea'), h('strong', {}, f.name), h('span', { class: 'muted' }, f.team + ' · ' + ago(f.at)), h('span', { class: 'grow' }),
+        h('button', { class: 'btn small', onclick: (e) => busy(e.target, async () => take(await app.call('feedbackDone', { id: f.id }))) }, 'Done')),
+      h('p', { class: 'said' }, f.text))));
+  };
+
   let teamFilter = '';
+  const picked = new Set(); // students ticked in the table, to move to a team together
   const students = () => {
     const teams = data.cfg ? data.cfg.teams : app.cfg.teams;
     const list = data.people.filter((p) => !teamFilter || p.team === teamFilter).sort((a, b) => (a.role === b.role ? b.xp - a.xp || (a.name < b.name ? -1 : 1) : a.role === 'teacher' ? 1 : -1));
     const fresh = list.filter((p) => !p.ok && p.role !== 'teacher');
     const filter = h('div', { class: 'chips' }, ['', ...teams].map((t) => h('button', { class: 'chip' + (teamFilter === t ? ' on' : ''), onclick: () => { teamFilter = t; draw(); } }, t || 'Everyone')));
+    const rows = list.filter((p) => p.ok || p.role === 'teacher');
+    const kids = rows.filter((p) => p.role !== 'teacher');
+    for (const id of [...picked]) if (!rows.some((p) => p.id === id)) picked.delete(id);
+    const bulk = h('div', { class: 'row bulk' });
+    const drawBulk = () => {
+      bulk.hidden = !picked.size;
+      const to = h('select', { 'aria-label': 'Team to move to' }, teams.map((t) => h('option', { value: t }, t)));
+      bulk.replaceChildren(h('strong', {}, picked.size + ' selected'), h('span', {}, 'Move to'), to,
+        h('button', { class: 'btn small gold', onclick: (e) => busy(e.target, async () => { const n = picked.size, d = await app.call('movePeople', { ids: [...picked], team: to.value }); picked.clear(); take(d); toast(n + ' moved to ' + to.value); }) }, 'Move'),
+        h('button', { class: 'btn small', onclick: () => { picked.clear(); draw(); } }, 'Clear'));
+    };
+    const all = h('input', { type: 'checkbox', 'aria-label': 'Select everyone shown', checked: rows.length > 0 && rows.every((p) => picked.has(p.id)), onchange: (e) => { rows.forEach((p) => (e.target.checked ? picked.add(p.id) : picked.delete(p.id))); draw(); } });
+    drawBulk();
     const row = (p) => h('tr', { class: p.role === 'teacher' ? 'is-teacher' : '' },
+      h('td', { class: 'tick' }, h('input', { type: 'checkbox', 'aria-label': 'Select ' + p.name, checked: picked.has(p.id), onchange: (e) => { if (e.target.checked) picked.add(p.id); else picked.delete(p.id); all.checked = rows.every((x) => picked.has(x.id)); drawBulk(); } })),
       h('td', {}, h('strong', {}, p.name), h('div', { class: 'muted small' }, p.email)),
       h('td', {}, p.team),
       h('td', {}, p.role === 'teacher' ? 'Teacher' : app.cfg.ranks[p.rung].name),
       h('td', { class: 'num' }, p.role === 'teacher' ? '' : p.xp),
       h('td', { class: 'acts' },
-        p.role === 'teacher' ? null : h('button', { class: 'btn small gold', onclick: () => giveXP(p) }, 'Give XP'),
+        p.role === 'teacher' ? null : h('button', { class: 'btn small gold', onclick: () => paperQuests(p, kids) }, 'Quests'),
+        p.role === 'teacher' ? null : h('button', { class: 'btn small', onclick: () => giveXP(p) }, 'Give XP'),
         h('button', { class: 'btn small', onclick: () => editPerson(p, teams) }, 'Edit')));
     return h('div', { class: 'stack' },
       fresh.length ? h('div', { class: 'card' }, h('h2', {}, 'Waiting to be let in'),
@@ -96,7 +123,33 @@ export function teacherPage(app) {
           h('button', { class: 'btn small gold', onclick: (e) => busy(e.target, async () => take(await app.call('savePerson', { id: p.id, ok: true }))) }, 'Let in'),
           h('button', { class: 'btn small', onclick: () => editPerson(p, teams) }, 'Edit')))) : null,
       h('div', { class: 'card' }, h('div', { class: 'row between' }, filter, h('button', { class: 'btn', onclick: () => addPeople(teams) }, 'Add students')),
-        h('table', { class: 'table' }, h('thead', {}, h('tr', {}, ['Name', 'Team', 'Rank', 'XP', ''].map((t) => h('th', {}, t)))), h('tbody', {}, list.filter((p) => p.ok || p.role === 'teacher').map(row)))));
+        bulk,
+        h('table', { class: 'table' }, h('thead', {}, h('tr', {}, h('th', { class: 'tick' }, all), ['Name', 'Team', 'Rank', 'XP', ''].map((t) => h('th', {}, t)))), h('tbody', {}, rows.map(row)))));
+  };
+
+  // Quests a student already finished on paper: tick them, and each becomes an approved quest with its XP and treasure.
+  const paperQuests = (p, order) => {
+    const ticks = new Set();
+    const sum = h('strong', {}, '+0 XP');
+    const box = (q) => {
+      const done = p.items[q.id];
+      return h('label', { class: 'check paper' + (done ? ' done' : '') },
+        h('input', { type: 'checkbox', checked: !!done, disabled: !!done, onchange: (e) => { if (e.target.checked) ticks.add(q.id); else ticks.delete(q.id); sum.textContent = '+' + QUESTS.filter((x) => ticks.has(x.id)).reduce((n, x) => n + x.xp, 0) + ' XP'; } }),
+        itemPic(q.id, 'quest-icon'), h('span', { class: 'grow' }, q.name), done ? h('span', { class: 'muted small' }, 'done') : null);
+    };
+    const group = (key, title, list) => h('div', { class: 'tier t' + key }, h('h2', {}, title), list.map(box));
+    const at = order.findIndex((x) => x.id === p.id), next = order[at + 1];
+    const save = (then) => (e) => busy(e.target, async () => {
+      if (ticks.size) { take(await app.call('awardQuests', { person: p.id, quests: [...ticks] })); toast(p.name + ': ' + sum.textContent); }
+      closeModal();
+      if (then) paperQuests(data.people.find((x) => x.id === then.id) || then, order);
+    });
+    modal('Quests ' + p.name + ' has finished', h('div', {},
+      h('p', { class: 'muted' }, 'Tick each quest done on paper. Saving gives the XP and the treasure, and marks it done for ' + p.name + '. ', h('strong', {}, p.name + ' has ' + p.xp + ' XP now.')),
+      h('div', { class: 'tiers paper-tiers' }, [[5, '5 XP'], [10, '10 XP'], [20, '20 XP']].map(([xp, title]) => group(xp, title, QUESTS.filter((q) => q.xp === xp && !q.kind))), group('d', 'Digital', QUESTS.filter((q) => q.kind === 'digital'))),
+      h('div', { class: 'row paper-foot' }, sum, h('span', { class: 'grow' }),
+        h('button', { class: 'btn', onclick: save(null) }, 'Save'),
+        next ? h('button', { class: 'btn gold', onclick: save(next) }, 'Save, then ' + next.name + ' →') : null)), { class: 'wide' });
   };
 
   const giveXP = (p) => {
@@ -144,12 +197,19 @@ export function teacherPage(app) {
     const mins = cfg.ranks.map((r, i) => h('input', { type: 'number', value: r.min, min: 0, disabled: i === 0, class: 'xp-in' }));
     const teams = h('input', { type: 'text', value: cfg.teams.join(', ') });
     const open = h('input', { type: 'checkbox', checked: cfg.openJoin });
-    const base = location.href.split(/[?#]/)[0];
+    const shown = cfg.display || { team: '', land: '' };
+    const showTeam = h('select', {}, h('option', { value: '' }, 'Each team in turn'), cfg.teams.map((t) => h('option', { value: t, selected: t === shown.team }, 'Stay on ' + t)));
+    const showLand = h('select', {}, h('option', { value: '' }, 'A new land each night'), LANDS.map((l) => h('option', { value: l.id, selected: l.id === shown.land }, 'Stay in ' + l.name)));
+    showTeam.onchange = showLand.onchange = (e) => busy(e.target, async () => {
+      const r = await app.call('saveSetup', { display: { team: showTeam.value, land: showLand.value } });
+      app.cfg = r.cfg; data.cfg = r.cfg; app.stale = true; toast('Saved! The display follows within a minute.');
+    });
     return h('div', { class: 'stack' },
       h('div', { class: 'card' }, h('h2', {}, 'The class display'),
         h('p', {}, 'For the monitor on the wall. It shows one team at a time, takes turns between teams, and refreshes itself.'),
-        h('div', { class: 'row' }, h('button', { class: 'btn gold', onclick: () => app.go('display') }, 'Open the display'), h('span', { class: 'muted' }, 'Press F11 for full screen, M to turn movement on or off, L for the next land (A for automatic), Esc to come back.')),
-        h('p', { class: 'muted small' }, 'To start the monitor straight on the display, add ?view=display to the end of the app link. Add &team=Team 3 to stay on one team.')),
+        h('div', { class: 'row' }, h('button', { class: 'btn gold', onclick: () => app.go('display') }, 'Open the display'), h('span', { class: 'muted' }, 'Press F11 for full screen, M to turn movement on or off, T for the next team, L for the next land, Esc to come back.')),
+        h('div', { class: 'row show-picks' }, h('label', {}, 'Team', showTeam), h('label', {}, 'Land', showLand)),
+        h('p', { class: 'muted small' }, 'These two choices are for every screen showing the display, and the same choices appear on the display itself when you move the mouse. To start the monitor straight on the display, add ?view=display to the end of the app link.')),
       h('div', { class: 'card' }, h('h2', {}, 'XP for each rung'),
         h('div', { class: 'rungs' }, cfg.ranks.map((r, i) => h('label', { class: 'rung' }, h('span', {}, r.name), mins[i])).reverse()),
         h('h2', {}, 'Teams'), h('label', {}, 'Names, separated by commas', teams),

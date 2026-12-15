@@ -10,12 +10,13 @@ export const TABLES = {
   People: ['id', 'email', 'name', 'team', 'role', 'ok', 'look', 'joined_at'],
   Claims: ['id', 'person', 'quest', 'xp', 'status', 'note', 'link', 'reply', 'by', 'created_at', 'decided_at'],
   Settings: ['id', 'value'],
+  Feedback: ['id', 'person', 'kind', 'text', 'created_at'],
 };
 
 // Methods that change nothing. Apps Script skips the save lock for these.
 export const READS = ['boot', 'board', 'teacher'];
 
-const TEACHER_ONLY = ['teacher', 'decide', 'award', 'savePerson', 'removePerson', 'addPeople', 'saveSetup'];
+const TEACHER_ONLY = ['teacher', 'decide', 'award', 'savePerson', 'removePerson', 'addPeople', 'saveSetup', 'movePeople', 'awardQuests', 'feedbackDone'];
 
 function id_() {
   return (Math.random().toString(36).slice(2, 8) + Math.random().toString(36).slice(2, 8)).padEnd(12, '0');
@@ -44,11 +45,19 @@ export function config_(store) {
   const mins = json_(get('mins'), null);
   const okMins = Array.isArray(mins) && mins.length === RANKS.length && mins.every((m, i) => Number.isFinite(m) && (i === 0 ? m === 0 : m > mins[i - 1]));
   const teams = json_(get('teams'), null);
+  const okTeams = Array.isArray(teams) && teams.length ? teams.map((t) => text_(t, 24)).filter(Boolean) : TEAMS.slice();
   return {
     ranks: RANKS.map((r, i) => ({ id: r.id, name: r.name, say: r.say, min: okMins ? mins[i] : r.min })),
-    teams: Array.isArray(teams) && teams.length ? teams.map((t) => text_(t, 24)).filter(Boolean) : TEAMS.slice(),
+    teams: okTeams,
     openJoin: get('openJoin') !== '0',
+    display: display_(json_(get('display'), {}), okTeams),
   };
+}
+
+/** What the wall display shows: one team or each in turn (''), one land or each in turn (''). */
+function display_(d, teams) {
+  const land = text_(d && d.land, 16);
+  return { team: teams.find((t) => t === (d && d.team)) || '', land: /^[a-z]+$/.test(land) ? land : '' };
 }
 
 function totals_(claims) {
@@ -78,7 +87,7 @@ export function board_(store, cfg) {
     .filter((c) => c.status === 'approved' && c.quest && byId[c.person] && Number(c.xp) > 0)
     .sort((a, b) => (a.decided_at < b.decided_at ? 1 : -1)).slice(0, 12)
     .map((c) => ({ who: c.person, name: byId[c.person].name, team: byId[c.person].team, quest: c.quest, xp: Number(c.xp), at: c.decided_at }));
-  return { people: shown.map((p) => card_(p, claims, xp, cfg)), recent };
+  return { people: shown.map((p) => card_(p, claims, xp, cfg)), recent, display: cfg.display };
 }
 
 function mine_(store, person, cfg) {
@@ -102,6 +111,8 @@ function teacherView_(store, cfg) {
     pending: claims.filter((c) => c.status === 'pending' && names[c.person])
       .sort((a, b) => (a.created_at > b.created_at ? 1 : -1))
       .map((c) => ({ id: c.id, person: c.person, name: names[c.person].name, team: names[c.person].team, quest: c.quest, xp: Number(c.xp) || 0, note: c.note, link: c.link, at: c.created_at })),
+    feedback: store.all('Feedback').sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
+      .map((f) => ({ id: f.id, name: names[f.person] ? names[f.person].name : 'Someone', team: names[f.person] ? names[f.person].team : '', kind: f.kind, text: f.text, at: f.created_at })),
   };
 }
 
@@ -168,6 +179,15 @@ export function handle_(store, who, method, args, now) {
       return mine_(store, me, cfg);
     }
 
+    case 'feedback': {
+      // a bug report or an idea, for the teacher to read
+      need_(me, 'Join first.');
+      const say = need_(text_(a.text, 400), 'Type what you want to tell us.');
+      if (store.all('Feedback').filter((f) => f.person === me.id).length >= 5) throw new Error('You have sent a lot already. Your teacher will read them soon.');
+      store.insert('Feedback', { id: id_(), person: me.id, kind: a.kind === 'bug' ? 'bug' : 'idea', text: say, created_at: now });
+      return { ok: true };
+    }
+
     // Teachers ---------------------------------------------------------------------------------
     case 'teacher':
       return Object.assign(teacherView_(store, cfg), { cfg });
@@ -186,6 +206,28 @@ export function handle_(store, who, method, args, now) {
       const xp = xp_(a.xp == null && quest ? quest.xp : a.xp);
       if (!xp) throw new Error('How much XP?');
       store.insert('Claims', { id: id_(), person: p.id, quest: quest ? quest.id : '', xp: String(xp), status: 'approved', note: text_(a.note, 200), link: '', reply: '', by: email, created_at: now, decided_at: now });
+      return teacherView_(store, cfg);
+    }
+    case 'awardQuests': {
+      // quests a student finished on paper: each one ticked becomes an approved quest, once
+      const p = need_(people.find((x) => x.id === a.person), 'That student was not found.');
+      const have = new Set(store.all('Claims').filter((c) => c.person === p.id && c.status === 'approved').map((c) => c.quest));
+      for (const id of Array.isArray(a.quests) ? a.quests.slice(0, 60) : []) {
+        const quest = QUESTS.find((q) => q.id === id);
+        if (!quest || have.has(quest.id)) continue;
+        have.add(quest.id);
+        store.insert('Claims', { id: id_(), person: p.id, quest: quest.id, xp: String(quest.xp), status: 'approved', note: 'Done on paper', link: '', reply: '', by: email, created_at: now, decided_at: now });
+      }
+      return teacherView_(store, cfg);
+    }
+    case 'movePeople': {
+      const team = need_(cfg.teams.find((t) => t === a.team), 'Pick a team.');
+      const ids = new Set(Array.isArray(a.ids) ? a.ids : []);
+      for (const p of people) if (ids.has(p.id) && p.team !== team) store.update('People', p.id, { team });
+      return teacherView_(store, cfg);
+    }
+    case 'feedbackDone': {
+      if (store.all('Feedback').find((f) => f.id === a.id)) store.remove('Feedback', a.id);
       return teacherView_(store, cfg);
     }
     case 'savePerson': {
@@ -244,6 +286,7 @@ export function handle_(store, who, method, args, now) {
         put('teams', JSON.stringify(teams));
       }
       if (a.openJoin != null) put('openJoin', a.openJoin ? '1' : '0');
+      if (a.display != null) put('display', JSON.stringify(display_(a.display, config_(store).teams)));
       return { cfg: config_(store) };
     }
   }

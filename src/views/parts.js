@@ -2,10 +2,10 @@
 import { h, calm } from '../ui.js';
 import { render } from '../game/voxel.js';
 import { buildCharacter, glowOf } from '../game/models.js';
-import { QUESTS } from '../shared/content.js';
+import { QUESTS, RETIRED } from '../shared/content.js';
 import { itemPic } from '../game/items.js';
 
-export const questOf = (id) => QUESTS.find((q) => q.id === id);
+export const questOf = (id) => QUESTS.find((q) => q.id === id) || RETIRED.find((q) => q.id === id);
 
 /** A character that slowly turns from side to side. `getLook` is asked each time it is drawn. */
 export function turning(getLook, size = 260) {
@@ -51,7 +51,7 @@ export function xpBar(card, cfg) {
 
 /** The things a student has collected, one per kind of quest finished. */
 export function satchel(items, small) {
-  const got = QUESTS.filter((q) => items[q.id]);
+  const got = QUESTS.concat(RETIRED).filter((q) => items[q.id]);
   if (!got.length) return h('p', { class: 'muted' }, 'Empty for now. Every quest adds a treasure.');
   return h('div', { class: 'satchel' + (small ? ' small' : '') }, got.map((q) =>
     h('div', { class: 'item', title: q.item + ' (from ' + q.name + ')' },

@@ -23,10 +23,10 @@ const now = () => new Date().toISOString();
 const run = (store, who, method, args) => handle_(store, who, method, args, now());
 
 test('every quest in the doc is here, with 5, 10 or 20 XP and a treasure', () => {
-  assert.equal(QUESTS.length, 33);
+  assert.equal(QUESTS.length, 31);
   for (const xp of [5, 10, 20]) assert.equal(QUESTS.filter((q) => q.xp === xp && !q.kind).length, 9);
   const digital = QUESTS.filter((q) => q.kind === 'digital');
-  assert.equal(digital.length, 6);
+  assert.equal(digital.length, 4);
   for (const q of digital) assert.match(q.link, /^https:\/\//, q.id);
   for (const q of digital) for (const st of q.steps) assert.ok(st.say.split(/\s+/).length <= 20, q.id + ' has a step that says too much');
   assert.equal(new Set(QUESTS.map((q) => q.id)).size, QUESTS.length);
@@ -132,4 +132,39 @@ test('every quest has block art for its treasure', async () => {
     assert.ok(art.every((row) => row.length === art[0].length), q.id + ' has rows of different widths');
   }
   assert.ok(ITEM_ART.star);
+});
+
+test('a teacher ticks off paper quests, moves students together, and reads feedback', () => {
+  const s = memory();
+  let t = run(s, OWNER, 'addPeople', { text: 'Ari, ari@school.test\nBea, bea@school.test', team: 'Team 3' });
+  const [ari, bea] = t.people;
+  t = run(s, OWNER, 'awardQuests', { person: ari.id, quests: ['border', 'haiku', 'nope', 'border'] });
+  assert.equal(t.people.find((p) => p.id === ari.id).xp, 15);
+  t = run(s, OWNER, 'awardQuests', { person: ari.id, quests: ['border', 'novel'] });
+  assert.equal(t.people.find((p) => p.id === ari.id).xp, 35, 'a quest already ticked is not counted twice');
+  assert.deepEqual(t.people.find((p) => p.id === ari.id).items, { border: 1, haiku: 1, novel: 1 });
+  assert.throws(() => run(s, kid('bea'), 'awardQuests', { person: bea.id, quests: ['novel'] }), /Only a teacher/);
+  assert.throws(() => run(s, kid('ari'), 'claim', { quest: 'build3d', note: 'I built it in Tinkercad.' }), /not found/, 'a retired quest cannot be sent in');
+
+  t = run(s, OWNER, 'movePeople', { ids: [ari.id, bea.id], team: 'Team 2' });
+  assert.deepEqual(t.people.map((p) => p.team), ['Team 2', 'Team 2']);
+  assert.throws(() => run(s, OWNER, 'movePeople', { ids: [ari.id], team: 'Nowhere' }), /Pick a team/);
+
+  assert.throws(() => run(s, kid('ari'), 'feedback', { kind: 'bug', text: ' ' }), /Type what/);
+  run(s, kid('ari'), 'feedback', { kind: 'bug', text: 'The camel <b>walks</b> backwards.' });
+  t = run(s, OWNER, 'teacher');
+  assert.equal(t.feedback.length, 1);
+  assert.equal(t.feedback[0].name, 'Ari'); assert.equal(t.feedback[0].kind, 'bug'); assert.ok(!/[<>]/.test(t.feedback[0].text));
+  assert.equal(run(s, OWNER, 'feedbackDone', { id: t.feedback[0].id }).feedback.length, 0);
+  for (let i = 0; i < 5; i++) run(s, kid('bea'), 'feedback', { kind: 'idea', text: 'Add a dragon pet ' + i });
+  assert.throws(() => run(s, kid('bea'), 'feedback', { kind: 'idea', text: 'One more idea' }), /a lot already/);
+});
+
+test('the display follows what the teacher set: a team or turns, a land or turns', () => {
+  const s = memory();
+  assert.deepEqual(run(s, OWNER, 'boot').cfg.display, { team: '', land: '' });
+  run(s, OWNER, 'saveSetup', { display: { team: 'Team 3', land: 'rome' } });
+  assert.deepEqual(run(s, OWNER, 'boot').board.display, { team: 'Team 3', land: 'rome' });
+  run(s, OWNER, 'saveSetup', { display: { team: 'No such team', land: 'Not A Land!' } });
+  assert.deepEqual(run(s, OWNER, 'boot').cfg.display, { team: '', land: '' });
 });

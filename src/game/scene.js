@@ -178,8 +178,8 @@ export function buildScene(width, height, levels, land) {
   return {
     canvas: r.canvas, scale, tiers, notes,
     slope: (far[1] - o[1]) / (far[0] - o[0]), // a line along the ladder's front drops this much for each pixel to the right
-    centerX: o[0], top: r.at(cx, (levels + 1) * WALL, zf(levels) - 3), croc: r.at(cx, -1, FRONT - 5),
+    centerX: o[0], top: r.at(cx, (levels + 1) * WALL, zf(levels) - 3), croc: r.at(cx, -1, FRONT - 6),
     palms: land.tree ? palms.map(([x, z, lean]) => ({ at: r.at(x + 1, 0, z + 1), lean })) : [], fires: fires.map((f) => r.at(f[0], f[1], f[2])),
-    bankY: r.at(cx, -1, BANK)[1], riverY: r.at(cx, -1, FRONT - 3)[1], horizonY: r.at(cx, 0, -FAR / cam.ca)[1],
+    bankY: r.at(cx, -1, BANK)[1], riverY: r.at(cx, -1, FRONT + 1)[1], horizonY: r.at(cx, 0, -FAR / cam.ca)[1],
   };
 }

@@ -1,5 +1,5 @@
 // What a student sees: their legend, the quest board, and the character workshop.
-import { h, toast, busy, ago } from '../ui.js';
+import { h, modal, closeModal, toast, busy, ago } from '../ui.js';
 import { QUESTS, PARTS } from '../shared/content.js';
 import { turning, xpBar, satchel, questOf } from './parts.js';
 import { characterSprite } from '../game/models.js';
@@ -59,6 +59,17 @@ function claimRow(app, c) {
       c.reply ? h('span', { class: 'reply' }, '“' + c.reply + '”') : null),
     c.status === 'approved' ? h('span', { class: 'xp-chip' }, (c.xp > 0 ? '+' : '') + c.xp + ' XP') :
       h('button', { class: 'btn small', onclick: (e) => busy(e.target, async () => { app.me = await app.call('cancel', { id: c.id }); app.render(); }) }, c.status === 'returned' ? 'Clear' : 'Undo'));
+}
+
+/** A student tells the teacher about a bug, or suggests something to add. */
+export function feedbackModal(app) {
+  let kind = 'idea';
+  const text = h('textarea', { rows: 4, maxLength: 400, placeholder: 'What happened? Or what should we add?' });
+  const kinds = h('div', { class: 'chips' }, [['idea', 'I have an idea'], ['bug', 'Something is broken']].map(([id, label]) => h('button', { class: 'chip' + (id === kind ? ' on' : ''), onclick: (e) => {
+    kind = id; kinds.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === e.target));
+  } }, label)));
+  modal('Feedback', h('div', { class: 'form' }, kinds, h('label', {}, 'Tell us in a sentence or two', text),
+    h('button', { class: 'btn gold big', onclick: (e) => busy(e.target, async () => { await app.call('feedback', { kind, text: text.value }); closeModal(); toast('Thank you! Your teacher will read it.'); }) }, 'Send')));
 }
 
 export function questsPage(app) {
@@ -129,7 +140,7 @@ export function ladderPage(app) {
     side.replaceChildren(h('div', { class: 'card' }, h('h2', {}, p.name), h('p', { class: 'rank-name' }, app.cfg.ranks[p.rung].name), xpBar(p, app.cfg), satchel(p.items, true)));
   };
   const only = () => app.board.people.filter((p) => p.team === team);
-  const view = ladder(host, only(), app.cfg, { me: app.me && app.me.id, onPick: pick, land: app.params.land });
+  const view = ladder(host, only(), app.cfg, { me: app.me && app.me.id, onPick: pick, land: app.params.land || (app.cfg.display && app.cfg.display.land) });
   const tabs = h('div', { class: 'chips' }, teams.map((t) => h('button', { class: 'chip' + (t === team ? ' on' : ''), onclick: (e) => {
     team = t; tabs.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === e.target)); view.update(only());
   } }, t)));

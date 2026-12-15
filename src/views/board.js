@@ -182,7 +182,7 @@ export function drawLadder(host, people, cfg, opts = {}) {
   const crocs = [false, true].map((open) => render(buildCroc(open), { scale: u * 0.55, yaw: 0, pitch: 28, grain: 0.06 }));
   const croc = h('div', { class: 'croc', style: { left: scene.croc[0] + 'px', top: scene.croc[1] + 'px' } });
   crocs.forEach((r, i) => { r.canvas.className = 'croc-pic ' + (i ? 'b' : 'a'); const f = r.at(15, 0, 3); r.canvas.style.left = -f[0] + 'px'; r.canvas.style.top = -f[1] + 'px'; croc.append(r.canvas); });
-  layer.append(croc);
+  layer.append(opts.plain ? croc : clock(croc, 95)); // it sinks out of the way while the boat sails past: the same 95s as the boat's `sail`
   const cr = render(buildCrown(), { scale: u * 0.62, yaw: -20, pitch: 24, grain: 0.04 });
   const cf = cr.at(4, 0, 3);
   cr.canvas.style.left = -cf[0] + 'px'; cr.canvas.style.top = -cf[1] + 'px';
