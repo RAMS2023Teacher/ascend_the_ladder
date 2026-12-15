@@ -258,4 +258,19 @@ test('a teacher ticks off paper quests, moves students together, and reads feedb
   assert.equal(run(s, OWNER, 'feedbackDone', { id: t.feedback[0].id }).feedback.length, 0);
   for (let i = 0; i < 5; i++) run(s, kid('bea'), 'feedback', { kind: 'idea', text: 'Add a dragon pet ' + i });
   assert.throws(() => run(s, kid('bea'), 'feedback', { kind: 'idea', text: 'One more idea' }), /a lot already/);
+
+  // a teacher's own ideas go to the admin, who reads everything; the teacher reads only their own students'
+  const rivera = { email: 'rivera@school.test', owner: false, admin: OWNER.email };
+  run(s, OWNER, 'saveTeacher', { email: rivera.email, name: 'Ms Rivera', team: 'Team 2' });
+  run(s, rivera, 'addSection', { name: 'Rivera 2nd', text: 'Cal, cal@school.test' });
+  run(s, kid('cal'), 'feedback', { kind: 'idea', text: 'Add a boat race.' });
+  run(s, rivera, 'feedback', { kind: 'idea', text: 'Let me sort students by XP.' });
+  const hers = run(s, rivera, 'teacher').feedback;
+  assert.deepEqual(hers.map((f) => f.name), ['Cal']);
+  t = run(s, OWNER, 'teacher');
+  assert.equal(t.feedback.length, 7, 'the admin sees every section and every teacher');
+  const note = t.feedback.find((f) => f.teacher);
+  assert.equal(note.name, 'Ms Rivera'); assert.equal(note.section, 'Teacher');
+  assert.throws(() => run(s, rivera, 'feedbackDone', { id: note.id }), /not found/);
+  assert.equal(run(s, OWNER, 'feedbackDone', { id: note.id }).feedback.length, 6);
 });

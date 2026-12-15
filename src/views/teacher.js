@@ -83,11 +83,26 @@ export function teacherPage(app) {
   // what students wrote in: bugs and ideas
   const feedback = () => {
     const list = data.feedback || [];
-    if (!list.length) return h('div', { class: 'card' }, h('h2', {}, 'No feedback yet'), h('p', { class: 'muted' }, 'Students can press Feedback at the top of their page to report a bug or suggest an idea. It shows up here.'));
-    return h('div', { class: 'stack' }, list.map((f) => h('div', { class: 'card feedback' },
+    const admin = app.owner;
+    const cards = list.map((f) => h('div', { class: 'card feedback' },
       h('div', { class: 'row' }, h('span', { class: 'kind ' + f.kind }, f.kind === 'bug' ? 'Bug' : 'Idea'), h('strong', {}, f.name), h('span', { class: 'muted' }, f.section + ' · ' + ago(f.at)), h('span', { class: 'grow' }),
         h('button', { class: 'btn small', onclick: (e) => busy(e.target, async () => take(await call('feedbackDone', { id: f.id }))) }, 'Done')),
-      h('p', { class: 'said' }, f.text))));
+      h('p', { class: 'said' }, f.text)));
+    const none = h('div', { class: 'card' }, h('h2', {}, 'No feedback yet'), h('p', { class: 'muted' }, admin
+      ? 'Students and teachers can press Feedback to report a bug or suggest an idea. All of it shows up here.'
+      : 'Students can press Feedback at the top of their page to report a bug or suggest an idea. It shows up here and goes to the admin too.'));
+    return h('div', { class: 'stack' }, admin ? null : tell(), list.length ? cards : none);
+  };
+  // a teacher's own bug report or idea, which only the admin reads
+  const tell = () => {
+    let kind = 'idea';
+    const text = h('textarea', { rows: 3, maxLength: 1000, placeholder: 'What should the app do, or what went wrong?' });
+    const kinds = h('div', { class: 'chips' }, [['idea', 'I have an idea'], ['bug', 'Something is broken']].map(([id, label]) => h('button', { class: 'chip' + (id === kind ? ' on' : ''), onclick: (e) => {
+      kind = id; kinds.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === e.target));
+    } }, label)));
+    return h('div', { class: 'card tell' }, h('h2', {}, 'Tell the admin'), h('p', { class: 'muted' }, 'Your ideas and bug reports go to the admin, who updates the app.'),
+      h('div', { class: 'form' }, kinds, text,
+        h('button', { class: 'btn gold', onclick: (e) => busy(e.target, async () => { await call('feedback', { kind, text: text.value }); text.value = ''; toast('Sent to the admin. Thank you!'); }) }, 'Send to the admin')));
   };
 
   let secFilter = '';

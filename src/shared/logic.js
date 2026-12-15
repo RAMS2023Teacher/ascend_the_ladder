@@ -220,9 +220,13 @@ function teacherView_(store, cfg, w, ctx) {
     pending: claims.filter((c) => c.status === 'pending' && names[c.person])
       .sort((a, b) => (a.created_at > b.created_at ? 1 : -1))
       .map((c) => ({ id: c.id, person: c.person, name: names[c.person].name, section: w.byId[keyOf_(names[c.person])].name, quest: c.quest, xp: Number(c.xp) || 0, note: c.note, link: c.link, at: c.created_at })),
-    feedback: store.all('Feedback').filter((f) => names[f.person] || (ctx.owner && !w.people.some((p) => p.id === f.person)))
+    // the admin reads everything, from students and teachers alike; a teacher reads their own students'
+    feedback: store.all('Feedback').filter((f) => ctx.owner || names[f.person])
       .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
-      .map((f) => ({ id: f.id, name: names[f.person] ? names[f.person].name : 'Someone', section: names[f.person] ? w.byId[keyOf_(names[f.person])].name : '', kind: f.kind, text: f.text, at: f.created_at })),
+      .map((f) => {
+        const p = w.people.find((x) => x.id === f.person), t = !!p && p.role === 'teacher';
+        return { id: f.id, name: p ? p.name : 'Someone', teacher: t, section: t ? 'Teacher' : p && w.byId[keyOf_(p)] ? w.byId[keyOf_(p)].name : '', kind: f.kind, text: f.text, at: f.created_at };
+      }),
     sections: sections.map((s) => ({ id: s.id, name: s.name, teacher: s.teacherName, team: s.team, game: s.game, count: s.count, mine: owns(s) })),
   };
   if (ctx.owner) {
@@ -344,10 +348,11 @@ export function handle_(store, who, method, args, now) {
       return mine();
     }
     case 'feedback': {
-      // a bug report or an idea, for the teacher to read
+      // a bug report or an idea: a student's goes to their teacher and the admin, a teacher's to the admin
       need_(me, 'Join first.');
-      const say = need_(text_(a.text, 400), 'Type what you want to tell us.');
-      if (store.all('Feedback').filter((f) => f.person === me.id).length >= 5) throw new Error('You have sent a lot already. Your teacher will read them soon.');
+      const say = need_(text_(a.text, me.role === 'teacher' ? 1000 : 400), 'Type what you want to tell us.');
+      const most = me.role === 'teacher' ? 20 : 5;
+      if (store.all('Feedback').filter((f) => f.person === me.id).length >= most) throw new Error(me.role === 'teacher' ? 'You have sent a lot already. The admin will read them soon.' : 'You have sent a lot already. Your teacher will read them soon.');
       store.insert('Feedback', { id: id_(), person: me.id, kind: a.kind === 'bug' ? 'bug' : 'idea', text: say, created_at: now });
       return { ok: true };
     }
@@ -402,7 +407,7 @@ export function handle_(store, who, method, args, now) {
     }
     case 'feedbackDone': {
       const f = store.all('Feedback').find((x) => x.id === a.id);
-      if (f) { if (people.some((p) => p.id === f.person)) student(f.person); store.remove('Feedback', f.id); }
+      if (f) { if (!owner) student(f.person); store.remove('Feedback', f.id); }
       return view();
     }
     case 'savePerson': {
