@@ -10,18 +10,20 @@ import { questMap } from './quests.js';
 const STATUS = { pending: 'Your teacher is checking it', approved: 'Done!', returned: 'Sent back' };
 
 export function joinPage(app) {
-  let team = '';
+  let section = '';
   const name = h('input', { type: 'text', maxLength: 18, placeholder: 'First name', autocomplete: 'off' });
-  const teams = h('div', { class: 'chips' }, app.cfg.teams.map((t) => h('button', { class: 'chip', onclick: (e) => {
-    team = t; teams.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === e.target));
-  } }, t)));
+  const list = app.sections || [];
+  const classes = h('div', { class: 'chips' }, list.map((s) => h('button', { class: 'chip', onclick: (e) => {
+    section = s.id; classes.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === e.currentTarget));
+  } }, s.name, h('small', {}, ' ' + s.teacher))));
+  if (!list.length) return h('div', { class: 'card join' }, h('h1', {}, 'Almost there'), h('p', {}, 'Ask your teacher to add you to the ladder.'));
   return h('div', { class: 'card join' },
     h('h1', {}, 'Welcome, traveler!'),
     h('p', {}, 'Every legend starts at the gates.'),
     h('label', {}, 'What name do you go by?', name),
-    h('label', {}, 'Which team are you on?'), teams,
+    h('label', {}, 'Which class are you in?'), classes,
     h('button', { class: 'btn big', onclick: (e) => busy(e.target, async () => {
-      app.me = await app.call('join', { name: name.value, team });
+      app.me = await app.call('join', { name: name.value, section });
       await app.reload();
     }) }, 'Begin my journey'));
 }
@@ -45,6 +47,9 @@ export function homePage(app) {
     h('div', { class: 'stack' },
       open.length ? h('div', { class: 'card' }, h('h2', {}, 'On the way'), open.map((c) => claimRow(app, c))) : null,
       h('div', { class: 'card' }, h('h2', {}, 'My satchel'), satchel(me.items)),
+      me.game ? h('div', { class: 'card game-card' }, h('h2', {}, 'Caravan'),
+        me.game.open ? h('p', {}, 'Lead a caravan down the Silk Road.' + (me.game.best ? ' Your best: ' + me.game.best + ' gold.' : '')) : h('p', { class: 'muted' }, 'A trading game. It unlocks when you reach ' + me.game.need + '.'),
+        me.game.open ? h('button', { class: 'btn gold', onclick: () => app.go('game') }, 'Play') : null) : null,
       h('div', { class: 'card' }, h('h2', {}, 'My adventures'),
         done.length ? done.map((c) => claimRow(app, c)) : h('p', { class: 'muted' }, 'None yet. Finish your classwork, then pick a quest.'))));
 }
@@ -132,17 +137,17 @@ export function lookPage(app) {
 }
 
 export function ladderPage(app) {
-  const teams = app.cfg.teams.filter((t) => app.board.people.some((p) => p.team === t));
-  let team = (app.me && teams.includes(app.me.team) && app.me.team) || teams[0] || app.cfg.teams[0];
+  const secs = app.board.sections.filter((s) => app.board.people.some((p) => p.section === s.id));
+  let section = (app.me && secs.some((s) => s.id === app.me.section) && app.me.section) || (secs[0] || { id: '' }).id;
   const host = h('div', { class: 'ladder-box' });
   const side = h('div', { class: 'peek' });
   const pick = (p) => {
     side.replaceChildren(h('div', { class: 'card' }, h('h2', {}, p.name), h('p', { class: 'rank-name' }, app.cfg.ranks[p.rung].name), xpBar(p, app.cfg), satchel(p.items, true)));
   };
-  const only = () => app.board.people.filter((p) => p.team === team);
+  const only = () => app.board.people.filter((p) => p.section === section);
   const view = ladder(host, only(), app.cfg, { me: app.me && app.me.id, onPick: pick, land: app.params.land || (app.cfg.display && app.cfg.display.land) });
-  const tabs = h('div', { class: 'chips' }, teams.map((t) => h('button', { class: 'chip' + (t === team ? ' on' : ''), onclick: (e) => {
-    team = t; tabs.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === e.target)); view.update(only());
-  } }, t)));
+  const tabs = h('div', { class: 'chips' }, secs.map((s) => h('button', { class: 'chip' + (s.id === section ? ' on' : ''), onclick: (e) => {
+    section = s.id; tabs.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === e.currentTarget)); view.update(only());
+  } }, s.name)));
   return h('div', {}, h('div', { class: 'row between' }, tabs, h('span', { class: 'muted' }, 'Tap someone to see their treasures.')), host, side);
 }

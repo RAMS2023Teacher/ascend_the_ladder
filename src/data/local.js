@@ -3,7 +3,7 @@
 import { handle_, TABLES } from '../shared/logic.js';
 import { QUESTS, PARTS } from '../shared/content.js';
 
-const KEY = 'ascend.demo.v2'; // the build checks for 'ascend.demo.'; raise the number when the demo data changes shape
+const KEY = 'ascend.demo.v3'; // the build checks for 'ascend.demo.'; raise the number when the demo data changes shape
 export const DEMO_TEACHER = 'teacher@school.test';
 
 function seed() {
@@ -13,7 +13,11 @@ function seed() {
   let seedN = 7;
   const rnd = () => ((seedN = (seedN * 16807) % 2147483647) / 2147483647);
   const pick = (list) => list[Math.floor(rnd() * list.length)];
-  const db = { People: [], Claims: [], Settings: [] };
+  const db = { People: [], Claims: [], Settings: [], Sections: [] };
+  // the admin (the demo teacher) has two sections; a second teacher, Ms Rivera, has one
+  const t00 = new Date(Date.now() - 30 * 86400000).toISOString();
+  db.People.push({ id: 't0', email: DEMO_TEACHER, name: 'Mr P', team: 'Team 3', role: 'teacher', ok: '1', look: '', joined_at: t00 }, { id: 't1', email: 'rivera@school.test', name: 'Ms Rivera', team: 'Team 3', role: 'teacher', ok: '1', look: '', joined_at: t00 });
+  db.Sections.push({ id: 's1', name: 'Period 1', teacher: DEMO_TEACHER, game: '', created_at: t00 }, { id: 's2', name: 'Period 4', teacher: DEMO_TEACHER, game: '', created_at: t00 }, { id: 's3', name: 'Rivera 2nd', teacher: 'rivera@school.test', game: '', created_at: t00 });
   const t0 = Date.now() - 20 * 86400000;
   names.forEach((name, i) => {
     const id = 'p' + i;
@@ -24,7 +28,7 @@ function seed() {
       if (slot === 'aura' && rnd() < 0.7) { look[slot] = 'none'; continue; } // a few glow, most do not
       look[slot] = ['hat', 'hold', 'cape', 'pet', 'swag'].includes(slot) ? open[open.length - 1 - Math.floor(rnd() * Math.min(2, open.length))].id : pick(open).id;
     }
-    db.People.push({ id, email: name.toLowerCase().replace(/\s/g, '') + '@school.test', name, team: i % 5 === 4 ? 'Team 2' : 'Team 3', role: 'student', ok: '1', look: JSON.stringify(look), joined_at: new Date(t0).toISOString() });
+    db.People.push({ id, email: name.toLowerCase().replace(/\s/g, '') + '@school.test', name, team: '', section: i % 5 === 4 ? 's3' : i % 3 === 1 ? 's2' : 's1', role: 'student', ok: '1', look: JSON.stringify(look), joined_at: new Date(t0).toISOString() });
     let left = want[i], n = 0;
     while (left > 0) {
       const fits = QUESTS.filter((x) => x.xp <= left);
@@ -37,7 +41,7 @@ function seed() {
   const now = new Date().toISOString();
   db.Claims.push({ id: 'w1', person: 'p9', quest: 'border', xp: '10', status: 'pending', note: 'My map is in the blue bin.', link: '', reply: '', by: '', created_at: now, decided_at: '' });
   db.Claims.push({ id: 'w2', person: 'p14', quest: 'haiku', xp: '5', status: 'pending', note: 'I wrote it in my notebook, page 12.', link: '', reply: '', by: '', created_at: now, decided_at: '' });
-  db.People.push({ id: 'n1', email: 'newkid@school.test', name: 'Robin', team: 'Team 3', role: 'student', ok: '0', look: '', joined_at: now });
+  db.People.push({ id: 'n1', email: 'newkid@school.test', name: 'Robin', team: '', section: 's1', role: 'student', ok: '0', look: '', joined_at: now });
   return db;
 }
 
@@ -69,7 +73,7 @@ export async function call(method, args) {
   if (method === 'importCourse') throw new Error('Google Classroom only works in the real app.');
   const db = load();
   const email = demoUser();
-  const out = handle_(storeOn(db), { email, owner: email === DEMO_TEACHER }, method, JSON.parse(JSON.stringify(args || {})), new Date().toISOString());
+  const out = handle_(storeOn(db), { email, owner: email === DEMO_TEACHER, admin: DEMO_TEACHER }, method, JSON.parse(JSON.stringify(args || {})), new Date().toISOString());
   localStorage.setItem(KEY, JSON.stringify(db));
   return JSON.parse(JSON.stringify(out));
 }

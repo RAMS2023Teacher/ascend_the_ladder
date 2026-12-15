@@ -270,3 +270,73 @@ label.paper { margin: 0; padding: 3px 4px; cursor: pointer; font-size: 15px; lin
 .show-picks { margin-top: 6px; } .show-picks label { flex: 1; min-width: 220px; }
 .display-ctl { position: absolute; left: 50%; bottom: 2vh; transform: translateX(-50%); z-index: 700; display: flex; align-items: end; gap: 14px; padding: 8px 14px 10px; background: var(--card); border: 3px solid var(--line); box-shadow: 5px 5px 0 rgba(40, 24, 12, .6); opacity: 0; pointer-events: none; transition: opacity .25s; }
 .display.ctl-on .display-ctl, .display-ctl:focus-within { opacity: 1; pointer-events: auto; } .display-ctl label { margin: 0; font-size: 14px; } .display-ctl select { min-width: 210px; }
+/* sections and teachers */
+.chip small { font: 700 12px var(--body); opacity: .7; } .chip.small { font-size: 17px; padding: 1px 10px; }
+.steps { margin: 6px 0 14px; padding-left: 22px; display: grid; gap: 4px; }
+.sec-bar { background: #eef6f5; border: 2px solid var(--teal); padding: 6px 10px; margin-top: 12px; } .sec-bar label.check { margin: 0; }
+.found { margin: 6px 0 0; min-height: 1.4em; } .add-teacher input, .add-teacher select { flex: 1; min-width: 150px; width: auto; }
+.game-card .btn { justify-self: start; } details summary { cursor: pointer; font-weight: 700; margin: 12px 0 8px; }
+
+/* the Caravan game (src/views/caravan.js) */
+/* Caravan, the Silk Road trading game (src/views/caravan.js). Every class here starts with cv-. */
+.cv { display: grid; gap: 0; animation: cv-arrive .5s ease-out; } @keyframes cv-arrive { from { opacity: 0; transform: scale(1.04); } }
+.cv.calm, .cv.calm * { animation: none !important; transition: none !important; }
+
+/* the picture of the whole road */
+.cv-stage { position: relative; border: 4px solid var(--ink); border-bottom: 0; overflow: hidden; background: linear-gradient(#6fbfcf, #bfe3d8 55%, #f4dfae); }
+.cv-land { position: relative; margin-top: 40px; min-height: 120px; }
+.cv-canvas { display: block; }
+.cv-layer { position: absolute; inset: 0; } .cv-layer.calm * { animation: none !important; transition: none !important; }
+.cv-compass { position: absolute; top: 5px; left: 8px; font: 18px/1 var(--title); letter-spacing: .5px; color: #fff; text-shadow: 1px 1px 0 rgba(40, 24, 12, .55); pointer-events: none; } .cv-compass.east { left: auto; right: 8px; }
+.cv-tag { position: absolute; width: 0; height: 0; z-index: 7; } /* over the camel: a name is never hidden */
+.cv-tag span { position: absolute; transform: translate(-50%, -100%); padding: 0 .4em; font: max(15px, 2.3em)/1.25 var(--title); letter-spacing: .5px; white-space: nowrap; color: var(--ink); background: #fff; border: 2px solid var(--ink); box-shadow: 0 2px 0 rgba(40, 24, 12, .45); transition: transform .3s, background .3s; }
+.cv-tag.done span { background: var(--green); color: #fff; } .cv-tag.done span::before { content: '✓ '; }
+.cv-tag.on span { background: #ffe27a; transform: translate(-50%, -100%) scale(1.18); z-index: 1; }
+.cv-tag.next span { background: #fff6d6; border-style: dashed; }
+.cv-mover { transform: scaleX(-1); z-index: 6; transition-timing-function: ease-in-out; } /* the camel walks west, so it faces left */
+
+/* gold, water and loads */
+.cv-status { display: flex; align-items: center; gap: 8px 18px; flex-wrap: wrap; min-height: 48px; padding: 6px 14px; color: #fff3d6; background: var(--wood); border: 4px solid var(--ink); border-top-color: var(--wood-d); }
+.cv-status:empty { min-height: 0; padding: 0; border-top-width: 0; border-bottom-width: 4px; }
+.cv-stat { display: flex; align-items: center; gap: 7px; } .cv-stat-label { font-size: 15px; opacity: .9; } .cv-stat strong { font: 28px/1 var(--title); color: #fff; min-width: 1.2em; }
+.cv-ico { display: inline-block; flex: none; width: 18px; height: 18px; border: 2px solid var(--ink); vertical-align: -3px; }
+.cv-ico.gold { background: var(--gold); box-shadow: inset -4px -4px 0 var(--gold-d), inset 3px 3px 0 #ffe27a; }
+.cv-ico.water { background: #4aa3c7; box-shadow: inset -4px -4px 0 #2f7fa6, inset 3px 3px 0 #9fd8ea; }
+.cv-ico.load { background: #9c6a3a; box-shadow: inset 0 -5px 0 #7a4a22, inset 0 4px 0 #c9995c; }
+.cv-cargo { display: flex; gap: 6px; flex-wrap: wrap; } .cv-pack { display: inline-flex; align-items: center; gap: 5px; padding: 1px 7px; font-size: 14px; font-weight: 700; color: var(--ink); background: #fff6d6; border: 2px solid var(--ink); }
+.cv-swatch { display: inline-block; flex: none; width: 12px; height: 12px; border: 2px solid var(--ink); } .cv-swatch.big { width: 30px; height: 30px; border-width: 3px; box-shadow: inset -6px -6px 0 rgba(40, 24, 12, .22), inset 5px 5px 0 rgba(255, 255, 255, .35); }
+.cv-where { font: 20px/1 var(--title); letter-spacing: .5px; }
+
+/* the card in hand */
+.cv-card { display: grid; gap: 12px; margin-top: 16px; } .cv-card h1, .cv-card h2 { margin: 0; }
+.cv-label { display: flex; align-items: center; gap: 10px; color: var(--soft); font-weight: 700; } .cv-label small { font-weight: 400; font-size: 15px; text-align: right; }
+.cv-city { font-size: 44px; } .cv-say { font-size: 24px; line-height: 1.3; margin: 0; }
+.cv-chip { cursor: default; font-size: 18px; } .cv-best { font-size: 20px; margin: 0; }
+.cv-q { font-size: 25px; line-height: 1.25; margin: 0; font-weight: 700; }
+.cv-answers, .cv-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.cv-answer { font-size: 19px; padding: 12px 14px; text-align: left; } .cv-answer:disabled { opacity: .45; }
+.cv-answer.right, .cv-answer.right:disabled { background: #cfeec4; opacity: 1; border-color: var(--green); box-shadow: 3px 3px 0 var(--green); } .cv-answer.right::before { content: '✓ '; color: var(--green); }
+.cv-answer.wrong, .cv-answer.wrong:disabled { background: #f6cfc9; opacity: 1; } .cv-answer.wrong::before { content: '✕ '; color: var(--red); }
+.cv-answer.right:hover, .cv-answer.wrong:hover { transform: none; cursor: default; }
+.cv-why { font-size: 19px; line-height: 1.35; padding: 8px 12px; border-left: 6px solid var(--green); background: #eef8e6; } .cv-why.bad { border-left-color: var(--gold-d); background: #fff6d6; } .cv-why .cv-got { display: inline-flex; margin-left: 8px; vertical-align: 1px; }
+.cv-got { display: flex; gap: 8px; flex-wrap: wrap; } .cv-delta { font: 20px/1.2 var(--title); padding: 0 8px; border: 2px solid var(--ink); background: #fff; white-space: nowrap; } .cv-delta.good { background: #cfeec4; } .cv-delta.bad { background: #f6cfc9; }
+.cv-short { margin: 0; font-weight: 700; color: var(--red); }
+.cv-choice { display: grid; gap: 2px; padding: 16px 14px; text-align: center; background: #fff6d6; } .cv-choice small { font-weight: 400; font-size: 14px; }
+
+/* the market */
+.cv-hint { margin: 0; padding: 5px 10px; font-size: 18px; background: #fff6d6; border: 2px dashed var(--line); }
+.cv-goods { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 14px; }
+.cv-good { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: 10px; padding: 5px 8px; background: #fff; border: 2px solid rgba(58, 36, 20, .3); } .cv-good.have { border-color: var(--ink); background: #fffdf4; }
+.cv-good-name { line-height: 1.15; } .cv-good-name strong { font: 24px/1 var(--title); letter-spacing: .5px; margin-right: 8px; } .cv-good-name small { display: block; color: var(--soft); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cv-mark { display: inline-block; font-size: 12px; font-weight: 700; padding: 0 6px; border: 2px solid var(--ink); vertical-align: 3px; white-space: nowrap; } .cv-mark.cheap { background: #cfeec4; } .cv-mark.dear { background: #ffe27a; }
+.cv-price { font: 28px/1 var(--title); min-width: 62px; text-align: right; white-space: nowrap; } .cv-price .cv-ico { margin-right: 5px; vertical-align: 0; }
+.cv-count { display: flex; align-items: center; gap: 6px; } .cv-n { font: 28px/1 var(--title); min-width: 1.1em; text-align: center; }
+.cv-pm { width: 40px; height: 38px; padding: 0; font-size: 24px; line-height: 1; } .cv-pm:disabled { opacity: .3; }
+.cv-water-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; } .cv-water-row.short > span:first-of-type { color: var(--red); font-weight: 700; }
+
+/* the end of the road */
+.cv-end { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+.cv-total { display: flex; align-items: baseline; gap: 10px; padding: 8px 18px; background: #fff6d6; border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--gold-d); } .cv-total strong { font: 64px/1 var(--title); } .cv-total span { font: 26px/1 var(--title); } .cv-total .cv-ico { width: 30px; height: 30px; align-self: center; }
+.cv-end-text { flex: 1; min-width: 260px; } .cv-end-text p { margin: 4px 0 0; font-size: 19px; } .cv-title { font-size: 40px; color: var(--teal); } .cv-end-text .cv-sold { font-size: 15px; }
+
+@media (max-width: 760px) { .cv-goods, .cv-answers, .cv-choices { grid-template-columns: 1fr; } .cv-say { font-size: 21px; } }

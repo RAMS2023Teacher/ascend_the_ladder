@@ -9,13 +9,12 @@ import { itemPic } from '../game/items.js';
 const REFRESH = 45000, SPOTLIGHT = 9000, TEAM_TURN = 40000;
 
 export function displayPage(app) {
-  // What to show is the teacher's choice, saved for every screen: one team or each in turn, one land or a new one each night.
-  // A team in the link (&team=Team 3) still holds that one screen to it.
-  const linked = app.params.team && app.cfg.teams.find((t) => t.toLowerCase() === String(app.params.team).toLowerCase());
+  // What to show is each teacher's own saved choice: whose sections (their own, their team's, everyone's), one section
+  // or each in turn, one land or a new one each night. A section named in the link (&section=Period 1) holds that screen to it.
+  const saved = app.role === 'teacher' && !app.preview;
   let board = app.board, spot = 0, timers = [], saves = 0;
-  const mode = Object.assign({ team: '', land: '' }, app.cfg.display, board.display);
-  const stay = () => linked || app.cfg.teams.find((t) => t === mode.team) || '';
-  let team = stay();
+  const mode = Object.assign({ show: 'mine', section: '', land: '' }, app.cfg.display);
+  const linked = String(app.params.section || '').toLowerCase();
   const host = h('div', { class: 'display-scene' });
   const title = h('div', { class: 'banner' }, h('span', { class: 'banner-small' }, 'Ascend the Ladder of'), h('span', { class: 'banner-big' }, 'Ancient Legends'));
   const teamTag = h('div', { class: 'team-tag' });
@@ -25,34 +24,43 @@ export function displayPage(app) {
   const page = h('div', { class: 'display' }, host, title, teamTag, spotBox, news, cheer,
     h('button', { class: 'display-exit', title: 'Leave the display (Esc)', onclick: () => leave() }, '✕'));
 
-  const teams = () => app.cfg.teams.filter((t) => board.people.some((p) => p.team === t));
-  const here = () => board.people.filter((p) => p.team === team);
-  if (!team) team = teams()[0] || app.cfg.teams[0];
+  const sections = () => board.sections.filter((s) => board.people.some((p) => p.section === s.id));
+  const held = () => { const l = linked && board.sections.find((s) => s.name.toLowerCase() === linked); return l ? l.id : board.sections.some((s) => s.id === mode.section) ? mode.section : ''; };
+  const stay = () => held();
+  let section = stay() || (sections()[0] || board.sections[0] || { id: '' }).id;
+  const here = () => board.people.filter((p) => p.section === section);
+  const label = () => { const s = board.sections.find((x) => x.id === section); return s ? s.name + (mode.show !== 'mine' && s.teacher ? ' · ' + s.teacher : '') : 'No sections yet'; };
   stepLand(0); // the display follows the saved choice, not a land once held by hand in this browser
   const opts = { land: mode.land || app.params.land };
   const view = ladder(host, here(), app.cfg, opts);
 
-  // the controls: they show when the mouse moves, and a teacher's choice is saved as the default
-  const teamPick = h('select', { 'aria-label': 'Team', disabled: !!linked, onchange: (e) => choose({ team: e.target.value }) });
+  // the controls: they show when the mouse moves, and a teacher's choice is saved as their default
+  const showPick = h('select', { 'aria-label': 'Show', onchange: (e) => choose({ show: e.target.value, section: '' }) });
+  const secPick = h('select', { 'aria-label': 'Section', disabled: !!linked, onchange: (e) => choose({ section: e.target.value }) });
   const landPick = h('select', { 'aria-label': 'Land', onchange: (e) => choose({ land: e.target.value }) });
   const drawPicks = () => {
-    teamPick.replaceChildren(h('option', { value: '', selected: !stay() }, 'Each team in turn'), ...app.cfg.teams.map((t) => h('option', { value: t, selected: t === stay() }, 'Stay on ' + t)));
+    showPick.replaceChildren(...[['mine', 'My sections'], ['team', 'My team’s sections'], ['all', 'Every team']].map(([v, t]) => h('option', { value: v, selected: v === mode.show }, t)));
+    secPick.replaceChildren(h('option', { value: '', selected: !stay() }, 'Each section in turn'), ...board.sections.map((s) => h('option', { value: s.id, selected: s.id === stay() }, 'Stay on ' + s.name + (mode.show !== 'mine' && s.teacher ? ' (' + s.teacher + ')' : ''))));
     landPick.replaceChildren(h('option', { value: '', selected: !mode.land }, 'A new land each night'), ...LANDS.map((l) => h('option', { value: l.id, selected: l.id === mode.land }, 'Stay in ' + l.name)));
   };
-  const ctl = h('div', { class: 'display-ctl' }, h('label', {}, 'Team', teamPick), h('label', {}, 'Land', landPick),
+  const ctl = h('div', { class: 'display-ctl' }, saved ? h('label', {}, 'Show', showPick) : null, h('label', {}, 'Section', secPick), h('label', {}, 'Land', landPick),
     h('button', { class: 'btn small', onclick: () => leave() }, 'Leave (Esc)'));
   page.append(ctl);
   let hide = 0;
   const wake = () => { page.classList.add('ctl-on'); clearTimeout(hide); hide = setTimeout(() => { if (!ctl.contains(document.activeElement)) page.classList.remove('ctl-on'); else wake(); }, 5000); };
   page.addEventListener('mousemove', wake);
-  const choose = (patch) => {
+  const land = () => { opts.land = mode.land || app.params.land; };
+  const settle = () => { if (stay()) section = stay(); else if (!board.sections.some((s) => s.id === section)) section = (sections()[0] || board.sections[0] || { id: '' }).id; };
+  const choose = async (patch) => {
     Object.assign(mode, patch);
-    if (patch.land != null) { stepLand(0); opts.land = mode.land || app.params.land; } // a land held by hand in this browser gives way
-    if (patch.team != null && stay()) team = stay();
-    drawPicks(); show();
-    if (app.role !== 'teacher' || app.preview) return;
+    if (patch.land != null) { stepLand(0); land(); } // a land held by hand in this browser gives way
     saves++;
-    app.call('saveSetup', { display: { team: mode.team, land: mode.land } }).then((r) => { app.cfg = r.cfg; app.stale = true; }, (e) => toast('That choice was not saved: ' + e.message, true)).then(() => { saves--; });
+    try {
+      if (patch.show != null && saved) board = app.board = await app.call('board', { scope: mode.show }); // other sections to show
+      settle(); drawPicks(); show();
+      if (saved) { const r = await app.call('saveSetup', { display: { show: mode.show, section: mode.section, land: mode.land } }); app.cfg = r.cfg; app.stale = true; }
+    } catch (e) { toast('That choice was not saved: ' + e.message, true); }
+    saves--;
   };
   drawPicks();
 
@@ -74,7 +82,7 @@ export function displayPage(app) {
     if (pin) pin.classList.add('lit');
   };
   const showNews = () => {
-    const list = board.recent.filter((r) => r.team === team).slice(0, 3);
+    const list = board.recent.filter((r) => r.section === section).slice(0, 3);
     news.hidden = !list.length;
     news.replaceChildren(h('div', { class: 'spot-label' }, 'Latest adventures'), ...list.map((r) => {
       const q = questOf(r.quest);
@@ -82,7 +90,7 @@ export function displayPage(app) {
     }));
   };
   const show = (extra) => {
-    teamTag.textContent = team;
+    teamTag.textContent = label();
     view.update(here(), extra);
     showNews();
     setTimeout(showSpot, 400);
@@ -91,17 +99,25 @@ export function displayPage(app) {
   const refresh = async () => {
     if (document.hidden) return;
     try {
-      const next = await app.call('board');
+      const next = await app.call('board', saved ? { scope: mode.show } : {});
+      if (saves) return; // a choice is being saved: the next refresh will have it
       // who climbed a rung since the last look?
       const before = {};
       board.people.forEach((p) => { before[p.id] = p.rung; });
       const climbed = next.people.filter((p) => before[p.id] != null && p.rung > before[p.id]);
       board = app.board = next;
       // the teacher may have changed what to show from another screen
-      if (next.display && !saves && (next.display.team !== mode.team || next.display.land !== mode.land)) { Object.assign(mode, next.display); opts.land = mode.land || app.params.land; if (stay()) team = stay(); drawPicks(); }
+      const d = next.display;
+      if (d && (d.show !== mode.show || d.section !== mode.section || d.land !== mode.land)) {
+        const wider = d.show !== mode.show;
+        Object.assign(mode, d); land();
+        if (wider) board = app.board = await app.call('board', { scope: mode.show });
+        drawPicks();
+      }
+      settle();
       if (climbed.length) {
         const p = climbed[0];
-        team = stay() || p.team;
+        section = stay() || p.section;
         cheer.replaceChildren(h('div', { class: 'cheer-top' }, p.name + ' climbed the ladder!'), h('div', { class: 'cheer-rank' }, app.cfg.ranks[p.rung].name));
         cheer.hidden = false;
         setTimeout(() => { cheer.hidden = true; }, 9000);
@@ -111,9 +127,9 @@ export function displayPage(app) {
   };
   const turn = () => {
     if (stay() || document.hidden) return;
-    const list = teams();
+    const list = sections();
     if (list.length < 2) return;
-    team = list[(list.indexOf(team) + 1) % list.length];
+    section = list[(list.findIndex((x) => x.id === section) + 1) % list.length].id;
     show();
   };
   const onKey = (e) => {
@@ -123,8 +139,8 @@ export function displayPage(app) {
     const k = e.key.toLowerCase();
     if (k === 'l') choose({ land: LANDS[(LANDS.indexOf(landNow(mode.land || app.params.land)) + 1) % LANDS.length].id }); // L stays in the next land, A goes back to a new land each night
     if (k === 'a') choose({ land: '' });
-    if (k === 't' && !linked) { const list = teams(); if (list.length) choose({ team: list[(list.indexOf(team) + 1) % list.length] }); } // T stays on the next team, R goes back to turns
-    if (k === 'r' && !linked) choose({ team: '' });
+    if (k === 't' && !linked) { const list = sections(); if (list.length) choose({ section: list[(list.findIndex((x) => x.id === section) + 1) % list.length].id }); } // T stays on the next section, R goes back to turns
+    if (k === 'r' && !linked) choose({ section: '' });
   };
   const leave = () => { clearTimeout(hide); timers.forEach(clearInterval); view.stop(); document.removeEventListener('keydown', onKey); document.body.classList.remove('on-display'); app.params.view = ''; app.go(app.role === 'teacher' ? 'teacher' : 'home'); };
 

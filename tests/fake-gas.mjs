@@ -28,6 +28,7 @@ export function loadServer(distUrl = new URL('../dist/', import.meta.url)) {
     CacheService: { getScriptCache: () => ({ get: (k) => (state.cache.has(k) ? state.cache.get(k) : null), put: (k, v) => state.cache.set(k, v), remove: (k) => state.cache.delete(k) }) },
     Session: { getActiveUser: () => ({ getEmail: () => state.user }), getEffectiveUser: () => ({ getEmail: () => OWNER }) },
     Utilities: { sleep() {} },
+    ScriptApp: { getService: () => ({ getUrl: () => 'https://script.test/exec' }) },
     Classroom: { Courses: {
       list: () => ({ courses: [{ id: 'c1', name: 'Social Studies', section: 'Team 3' }] }),
       Students: { list: () => ({ students: [['Maya', 'Moss'], ['Maya', 'Reyes'], ['Sol', 'Ito']].map(([g, f]) => ({ profile: { emailAddress: (g + f).toLowerCase() + '@school.test', name: { givenName: g, familyName: f } } })) }) },

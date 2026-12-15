@@ -16,7 +16,7 @@ function doGet(e) {
   // Only these two page settings are read from the link, and only as plain words.
   const p = (e && e.parameter) || {};
   const clean = (v) => String(v || '').replace(/[^\w .-]/g, '').slice(0, 40);
-  t.params = JSON.stringify({ view: clean(p.view), team: clean(p.team), land: clean(p.land) });
+  t.params = JSON.stringify({ view: clean(p.view), section: clean(p.section), land: clean(p.land), link: ScriptApp.getService().getUrl() });
   return t.evaluate()
     .setTitle('Ascend the Ladder')
     .setFaviconUrl('https://fonts.gstatic.com/s/e/notoemoji/latest/1fa9c/512.png')
@@ -35,9 +35,13 @@ function api(method, argsJson) {
     const reads = READS.indexOf(method) >= 0 || method === 'courses';
     db_(); // find the data before taking the lock, so "busy" stops here and changes nothing
     const cache = CacheService.getScriptCache();
+    // Each asker's board is kept for a few seconds under their own name, because what they may see differs.
+    // Any change raises the stamp, which leaves every kept board behind.
+    let boardKey = '';
     if (method === 'board') {
-      const hit = cache.get('board');
-      if (hit) { whoCheck_(who); return hit; }
+      boardKey = 'board:' + (cache.get('stamp') || '0') + ':' + who.email + ':' + String(args.scope || '').slice(0, 20);
+      const hit = cache.get(boardKey);
+      if (hit) return hit;
     }
     const run = () => {
       const store = sheetStore_();
@@ -51,10 +55,10 @@ function api(method, argsJson) {
       const lock = LockService.getScriptLock();
       try { lock.waitLock(20000); } catch (_) { throw new Error(BUSY_); }
       try { out = run(); } finally { lock.releaseLock(); }
-      cache.remove('board');
+      cache.put('stamp', String(Date.now()), 21600);
     }
     const json = JSON.stringify({ ok: true, data: out });
-    if (method === 'board' && json.length < 95000) cache.put('board', json, 20);
+    if (boardKey && json.length < 95000) cache.put(boardKey, json, 20);
     return json;
   } catch (err) {
     const msg = String((err && err.message) || err);
@@ -66,18 +70,8 @@ function api(method, argsJson) {
 function whoIs_() {
   const email = String(Session.getActiveUser().getEmail() || '').toLowerCase();
   if (!email) throw new Error('Please sign in with your school Google account.');
-  return { email: email, owner: email === String(Session.getEffectiveUser().getEmail() || '').toLowerCase() };
-}
-
-/** The shared class board is handed out from memory, so check the asker belongs here first. */
-function whoCheck_(who) {
-  if (who.owner) return;
-  const cache = CacheService.getScriptCache();
-  const key = 'in:' + who.email;
-  if (cache.get(key)) return;
-  const found = sheetStore_().all('People').some((p) => p.email === who.email);
-  if (!found) throw new Error('Join first.');
-  cache.put(key, '1', 600);
+  const admin = String(Session.getEffectiveUser().getEmail() || '').toLowerCase(); // the app runs as the teacher who deployed it: the admin
+  return { email: email, owner: email === admin, admin: admin };
 }
 
 // The Sheet ----------------------------------------------------------------------------------------
@@ -180,12 +174,10 @@ function sheetStore_() {
 }
 
 // Google Classroom -----------------------------------------------------------------------------------
-// The app runs as the teacher who deployed it, so it sees that teacher's classes.
+// The app runs as the teacher who deployed it (the admin), so it sees only the admin's classes. Other teachers upload a class list.
 
 function teacherOnly_(store, who) {
-  if (who.owner) return;
-  const me = store.all('People').find((p) => p.email === who.email);
-  if (!me || me.role !== 'teacher') throw new Error('Only a teacher can do that.');
+  if (!who.owner) throw new Error('Only the admin can import from Google Classroom. Upload a class list instead.');
 }
 
 function courses_(store, who) {
@@ -206,9 +198,8 @@ function importCourse_(store, who, args) {
     });
     token = res.nextPageToken;
   } while (token);
-  // First names only, as on the paper ladder; a last initial where two students share one.
-  const count = {};
-  found.forEach((s) => { count[s.first] = (count[s.first] || 0) + 1; });
-  const rows = found.filter((s) => s.email).map((s) => ({ email: s.email, name: count[s.first] > 1 && s.last ? s.first + ' ' + s.last.charAt(0) : s.first }));
-  return handle_(store, who, 'addPeople', { rows: rows, team: args.team }, new Date().toISOString());
+  // First name and last initial, the same as a class list that is uploaded.
+  const rows = found.filter((s) => s.email).map((s) => ({ email: s.email, name: (s.first + (s.last ? ' ' + s.last.charAt(0).toUpperCase() : '')).trim() }));
+  const now = new Date().toISOString();
+  return args.section ? handle_(store, who, 'addPeople', { rows: rows, section: args.section }, now) : handle_(store, who, 'addSection', { rows: rows, name: args.name }, now);
 }

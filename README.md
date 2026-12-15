@@ -45,13 +45,14 @@ Other commands: `npm test` (rules and server tests), `npm run build` (makes `dis
 3. Project Settings → tick **Show "appsscript.json"**, then paste `dist/appsscript.json` over it.
 4. Deploy → New deployment → Web app. **Execute as: Me. Who has access: anyone in your school.**
    Approve the permissions (Sheets, and Classroom for the roster import).
-5. Open the link. You are the teacher. The app makes a Sheet called **Ascend the Ladder Data** in your Drive.
-6. Teacher → Students → **Add students**: import each class from Google Classroom, or paste a list
-   (`name, email, XP already earned`).
+5. Open the link. You are the admin teacher. The app makes a Sheet called **Ascend the Ladder Data** in your Drive.
+6. Teacher → Students → **Add a section**: choose the grades CSV downloaded from Google Classroom
+   (Grades → gear → Download all grades as CSV), or type a list (`name, email, XP already earned`).
 7. Post the link in Google Classroom. For the monitor, open the link with `?view=display` on the end.
 
-To make another teacher: add them like a student, then Edit → Role → Teacher.
-The Classroom import sees the classes of the teacher who deployed the app.
+Other teachers use the same link. Setup → **Teachers** → add their name, school email and team, then
+**Email instructions**. Each teacher adds their own sections and sees only their own students; the admin
+can see everyone. Classroom's direct import only works for the admin, because the app runs as the admin.
 
 **Not yet run on real Apps Script.** The server is tested against a stand-in for Google's services
 (`tests/fake-gas.mjs`); expect a first-deploy shakedown.

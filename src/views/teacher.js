@@ -4,11 +4,15 @@ import { QUESTS } from '../shared/content.js';
 import { questOf } from './parts.js';
 import { itemPic } from '../game/items.js';
 import { LANDS } from '../game/lands/index.js';
+import { roster_ } from '../shared/logic.js';
 
 export function teacherPage(app) {
   const box = h('div', {});
   let tab = app.teacherTab || 'requests', data = null;
-  const load = async () => { data = await app.call('teacher'); app.cfg = data.cfg || app.cfg; app.waiting = data.pending.length; draw(); };
+  // the admin may look at every teacher's sections; whichever is showing is sent with each request so the answer matches
+  let everyone = !!app.teacherAll;
+  const call = (method, args) => app.call(method, Object.assign({ all: everyone }, args));
+  const load = async () => { data = await call('teacher'); app.cfg = data.cfg || app.cfg; app.waiting = data.pending.length; draw(); };
   // Requests the teacher has already decided but the server has not yet answered for. They leave the page at once,
   // so reviewing never waits; the answers are sent one after another behind the scenes.
   const sent = new Set();
@@ -26,7 +30,7 @@ export function teacherPage(app) {
     sent.add(c.id); drafts.delete(c.id); showSaving();
     data.pending = data.pending.filter((x) => x.id !== c.id); app.waiting = data.pending.length;
     if (card && data.pending.length) { card.remove(); shown = data.pending.map((x) => x.id).join(); drawTabs(); app.bar(); } else draw();
-    app.call('decide', { id: c.id, ok, xp, reply }).then((d) => {
+    call('decide', { id: c.id, ok, xp, reply }).then((d) => {
       sent.delete(c.id); showSaving(); keep(d);
       if (same()) { drawTabs(); app.bar(); } else draw(); // nothing new to show: leave the page as it is
     }, (err) => {
@@ -38,7 +42,7 @@ export function teacherPage(app) {
 
   const tabsBox = h('div', {});
   const drawTabs = () => {
-    const newcomers = data.people.filter((p) => !p.ok && p.role !== 'teacher').length;
+    const newcomers = data.people.filter((p) => !p.ok).length;
     tabsBox.replaceChildren(h('div', { class: 'chips tabs' }, [['requests', 'Requests' + (data.pending.length ? ' (' + data.pending.length + ')' : '')], ['students', 'Students' + (newcomers ? ' (' + newcomers + ' new)' : '')], ['feedback', 'Feedback' + ((data.feedback || []).length ? ' (' + data.feedback.length + ')' : '')], ['setup', 'Setup']]
       .map(([id, label]) => h('button', { class: 'chip' + (tab === id ? ' on' : ''), onclick: () => { tab = id; draw(); } }, label)), saving));
   };
@@ -64,7 +68,7 @@ export function teacherPage(app) {
       xp.oninput = reply.oninput = () => drafts.set(c.id, { xp: xp.value, reply: reply.value });
       const send = (ok) => () => decide(c, ok, Number(xp.value), reply.value, card);
       const card = h('div', { class: 'card request' },
-        h('div', { class: 'row between' }, h('h2', {}, c.name, h('span', { class: 'muted' }, ' · ' + c.team)), h('span', { class: 'muted' }, ago(c.at))),
+        h('div', { class: 'row between' }, h('h2', {}, c.name, h('span', { class: 'muted' }, ' · ' + c.section)), h('span', { class: 'muted' }, ago(c.at))),
         h('p', {}, itemPic(c.quest, 'quest-icon'), ' ', h('strong', {}, q.name), ' ', h('span', { class: 'muted' }, q.do)),
         h('p', { class: 'said' }, '“' + said + '”'),
         more.length ? h('ul', { class: 'said-more' }, more.map((m) => { const at = m.indexOf(': '); return h('li', {}, at > 0 ? h('strong', {}, m.slice(0, at + 1)) : null, at > 0 ? m.slice(at + 1) : m); })) : null,
@@ -81,50 +85,112 @@ export function teacherPage(app) {
     const list = data.feedback || [];
     if (!list.length) return h('div', { class: 'card' }, h('h2', {}, 'No feedback yet'), h('p', { class: 'muted' }, 'Students can press Feedback at the top of their page to report a bug or suggest an idea. It shows up here.'));
     return h('div', { class: 'stack' }, list.map((f) => h('div', { class: 'card feedback' },
-      h('div', { class: 'row' }, h('span', { class: 'kind ' + f.kind }, f.kind === 'bug' ? 'Bug' : 'Idea'), h('strong', {}, f.name), h('span', { class: 'muted' }, f.team + ' · ' + ago(f.at)), h('span', { class: 'grow' }),
-        h('button', { class: 'btn small', onclick: (e) => busy(e.target, async () => take(await app.call('feedbackDone', { id: f.id }))) }, 'Done')),
+      h('div', { class: 'row' }, h('span', { class: 'kind ' + f.kind }, f.kind === 'bug' ? 'Bug' : 'Idea'), h('strong', {}, f.name), h('span', { class: 'muted' }, f.section + ' · ' + ago(f.at)), h('span', { class: 'grow' }),
+        h('button', { class: 'btn small', onclick: (e) => busy(e.target, async () => take(await call('feedbackDone', { id: f.id }))) }, 'Done')),
       h('p', { class: 'said' }, f.text))));
   };
 
-  let teamFilter = '';
-  const picked = new Set(); // students ticked in the table, to move to a team together
+  let secFilter = '';
+  const picked = new Set(); // students ticked in the table, to move to a section together
   const students = () => {
-    const teams = data.cfg ? data.cfg.teams : app.cfg.teams;
-    const list = data.people.filter((p) => !teamFilter || p.team === teamFilter).sort((a, b) => (a.role === b.role ? b.xp - a.xp || (a.name < b.name ? -1 : 1) : a.role === 'teacher' ? 1 : -1));
-    const fresh = list.filter((p) => !p.ok && p.role !== 'teacher');
-    const filter = h('div', { class: 'chips' }, ['', ...teams].map((t) => h('button', { class: 'chip' + (teamFilter === t ? ' on' : ''), onclick: () => { teamFilter = t; draw(); } }, t || 'Everyone')));
-    const rows = list.filter((p) => p.ok || p.role === 'teacher');
-    const kids = rows.filter((p) => p.role !== 'teacher');
+    const secs = data.sections, mine = secs.filter((s) => s.mine || app.owner);
+    if (secFilter && !secs.some((s) => s.id === secFilter)) secFilter = '';
+    const sec = secs.find((s) => s.id === secFilter);
+    const whose = app.owner ? h('div', { class: 'chips' }, [[false, 'My sections'], [true, 'Every teacher']].map(([all, label]) => h('button', { class: 'chip small' + (everyone === all ? ' on' : ''), onclick: (e) => { if (everyone !== all) busy(e.target, async () => { everyone = app.teacherAll = all; secFilter = ''; picked.clear(); await load(); }); } }, label))) : null;
+    const addButton = h('button', { class: 'btn gold', onclick: () => addSection() }, '+ Add a section');
+    if (!secs.length) return h('div', { class: 'stack' }, whose, h('div', { class: 'card' }, h('h2', {}, 'Add your first section'),
+      h('p', {}, 'A section is one class. Upload its list from Google Classroom and every student is added, already signed in.'),
+      h('ol', { class: 'steps' }, h('li', {}, 'In Google Classroom, open the class, then ', h('strong', {}, 'Grades'), '.'), h('li', {}, 'Open the gear at the top right and choose ', h('strong', {}, 'Download all grades as CSV'), '.'), h('li', {}, 'Press ', h('strong', {}, 'Add a section'), ' here and choose that file. Last names and grades are thrown away.')),
+      addButton));
+    const list = data.people.filter((p) => !secFilter || p.section === secFilter).sort((a, b) => b.xp - a.xp || (a.name < b.name ? -1 : 1));
+    const fresh = list.filter((p) => !p.ok);
+    const filter = h('div', { class: 'chips' }, [{ id: '', name: 'All', count: data.people.length }, ...secs].map((s) => h('button', { class: 'chip' + (secFilter === s.id ? ' on' : ''), title: s.teacher ? 'Teacher: ' + s.teacher : '', onclick: () => { secFilter = s.id; draw(); } }, s.name, h('small', {}, ' ' + s.count))));
+    const rows = list.filter((p) => p.ok);
     for (const id of [...picked]) if (!rows.some((p) => p.id === id)) picked.delete(id);
     const bulk = h('div', { class: 'row bulk' });
     const drawBulk = () => {
       bulk.hidden = !picked.size;
-      const to = h('select', { 'aria-label': 'Team to move to' }, teams.map((t) => h('option', { value: t }, t)));
+      const to = h('select', { 'aria-label': 'Section to move to' }, mine.map((s) => h('option', { value: s.id }, s.name)));
       bulk.replaceChildren(h('strong', {}, picked.size + ' selected'), h('span', {}, 'Move to'), to,
-        h('button', { class: 'btn small gold', onclick: (e) => busy(e.target, async () => { const n = picked.size, d = await app.call('movePeople', { ids: [...picked], team: to.value }); picked.clear(); take(d); toast(n + ' moved to ' + to.value); }) }, 'Move'),
+        h('button', { class: 'btn small gold', onclick: (e) => busy(e.target, async () => { const n = picked.size, name = to.selectedOptions[0].textContent, d = await call('movePeople', { ids: [...picked], section: to.value }); picked.clear(); take(d); toast(n + ' moved to ' + name); }) }, 'Move'),
         h('button', { class: 'btn small', onclick: () => { picked.clear(); draw(); } }, 'Clear'));
     };
     const all = h('input', { type: 'checkbox', 'aria-label': 'Select everyone shown', checked: rows.length > 0 && rows.every((p) => picked.has(p.id)), onchange: (e) => { rows.forEach((p) => (e.target.checked ? picked.add(p.id) : picked.delete(p.id))); draw(); } });
     drawBulk();
-    const row = (p) => h('tr', { class: p.role === 'teacher' ? 'is-teacher' : '' },
+    const row = (p) => h('tr', {},
       h('td', { class: 'tick' }, h('input', { type: 'checkbox', 'aria-label': 'Select ' + p.name, checked: picked.has(p.id), onchange: (e) => { if (e.target.checked) picked.add(p.id); else picked.delete(p.id); all.checked = rows.every((x) => picked.has(x.id)); drawBulk(); } })),
       h('td', {}, h('strong', {}, p.name), h('div', { class: 'muted small' }, p.email)),
-      h('td', {}, p.team),
-      h('td', {}, p.role === 'teacher' ? 'Teacher' : app.cfg.ranks[p.rung].name),
-      h('td', { class: 'num' }, p.role === 'teacher' ? '' : p.xp),
+      h('td', {}, p.sectionName),
+      h('td', {}, app.cfg.ranks[p.rung].name),
+      h('td', { class: 'num' }, p.xp),
       h('td', { class: 'acts' },
-        p.role === 'teacher' ? null : h('button', { class: 'btn small gold', onclick: () => paperQuests(p, kids) }, 'Quests'),
-        p.role === 'teacher' ? null : h('button', { class: 'btn small', onclick: () => giveXP(p) }, 'Give XP'),
-        h('button', { class: 'btn small', onclick: () => editPerson(p, teams) }, 'Edit')));
+        h('button', { class: 'btn small gold', onclick: () => paperQuests(p, rows) }, 'Quests'),
+        h('button', { class: 'btn small', onclick: () => giveXP(p) }, 'Give XP'),
+        h('button', { class: 'btn small', onclick: () => editPerson(p, mine) }, 'Edit')));
+    // the section in view: its own settings
+    const secBar = sec && (sec.mine || app.owner) ? h('div', { class: 'row sec-bar' },
+      h('strong', {}, sec.name), everyone ? h('span', { class: 'muted' }, sec.teacher + (sec.team ? ' · ' + sec.team : '')) : null, h('span', { class: 'grow' }),
+      h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: sec.game, onchange: (e) => busy(e.target, async () => take(await call('saveSection', { id: sec.id, game: e.target.checked }))) }), ' Game unlocked for this section'),
+      h('button', { class: 'btn small', onclick: () => addStudents(sec) }, 'Add students'),
+      h('button', { class: 'btn small', onclick: () => editSection(sec) }, 'Section settings')) : null;
     return h('div', { class: 'stack' },
+      whose,
       fresh.length ? h('div', { class: 'card' }, h('h2', {}, 'Waiting to be let in'),
         h('p', { class: 'muted' }, 'These students typed their own name. They are hidden from the ladder until you let them in.'),
-        fresh.map((p) => h('div', { class: 'row line' }, h('strong', {}, p.name), h('span', { class: 'muted' }, p.email + ' · ' + p.team), h('span', { class: 'grow' }),
-          h('button', { class: 'btn small gold', onclick: (e) => busy(e.target, async () => take(await app.call('savePerson', { id: p.id, ok: true }))) }, 'Let in'),
-          h('button', { class: 'btn small', onclick: () => editPerson(p, teams) }, 'Edit')))) : null,
-      h('div', { class: 'card' }, h('div', { class: 'row between' }, filter, h('button', { class: 'btn', onclick: () => addPeople(teams) }, 'Add students')),
-        bulk,
-        h('table', { class: 'table' }, h('thead', {}, h('tr', {}, h('th', { class: 'tick' }, all), ['Name', 'Team', 'Rank', 'XP', ''].map((t) => h('th', {}, t)))), h('tbody', {}, rows.map(row)))));
+        fresh.map((p) => h('div', { class: 'row line' }, h('strong', {}, p.name), h('span', { class: 'muted' }, p.email + ' · ' + p.sectionName), h('span', { class: 'grow' }),
+          h('button', { class: 'btn small gold', onclick: (e) => busy(e.target, async () => take(await call('savePerson', { id: p.id, ok: true }))) }, 'Let in'),
+          h('button', { class: 'btn small', onclick: () => editPerson(p, mine) }, 'Edit')))) : null,
+      h('div', { class: 'card' }, h('div', { class: 'row between' }, filter, addButton),
+        secBar, bulk,
+        rows.length ? h('table', { class: 'table' }, h('thead', {}, h('tr', {}, h('th', { class: 'tick' }, all), ['Name', 'Section', 'Rank', 'XP', ''].map((t) => h('th', {}, t)))), h('tbody', {}, rows.map(row)))
+          : h('p', { class: 'muted' }, 'No students here yet. Press Add students to upload a class list.')));
+  };
+
+  // A class list: a file from Google Classroom (Grades, gear, Download all grades as CSV), or lines typed in.
+  // Only names and school emails ever leave this page: a chosen file is read here, and its last names and grades go no further.
+  const rosterBox = (onName) => {
+    let fromFile = null;
+    const text = h('textarea', { rows: 4, placeholder: 'Or type or paste here. One student per line:\nSadie, sadie@school.org' });
+    const found = h('p', { class: 'muted found' });
+    const rows = () => fromFile || roster_(text.value);
+    const count = () => { const r = rows(); found.textContent = r.length ? r.length + ' students found: ' + r.slice(0, 8).map((x) => x.name).join(', ') + (r.length > 8 ? '…' : '') : fromFile || text.value.trim() ? 'No students found. The list needs First Name, Last Name and Email Address columns, or one "name, email" per line.' : ''; };
+    text.oninput = () => { fromFile = null; file.value = ''; count(); };
+    const file = h('input', { type: 'file', accept: '.csv,.tsv,.txt,text/csv', onchange: async () => {
+      const f = file.files[0];
+      if (!f) return;
+      fromFile = roster_(await f.text()); text.value = ''; count();
+      if (onName) onName(f.name.replace(/\.[a-z]+$/i, '').replace(/[_-]+/g, ' ').trim());
+    } });
+    return { rows, el: h('div', {}, h('label', {}, 'Class list from Google Classroom (the grades CSV file)', file), found, text,
+      h('p', { class: 'muted small' }, 'Only the first name, the first letter of the last name and the school email are kept. Grades are thrown away.')) };
+  };
+  const added = (d) => { take(d); closeModal(); toast([d.added + ' added', d.moved ? d.moved + ' moved here with their XP' : '', d.skipped ? d.skipped + ' skipped (already here, in another teacher’s section, or no email)' : ''].filter(Boolean).join(', ')); };
+  const addSection = () => {
+    const name = h('input', { type: 'text', maxLength: 40, placeholder: 'For example: 6th Monday 1st' });
+    const box = rosterBox((n) => { if (!name.value) name.value = n.slice(0, 40); });
+    const courses = h('select', {}, h('option', { value: '' }, 'Loading your classes…'));
+    if (app.owner) app.call('courses').then((list) => courses.replaceChildren(h('option', { value: '' }, list.length ? 'Choose a class' : 'No classes found'), ...list.map((c) => h('option', { value: c.id }, c.name))),
+      (e) => courses.replaceChildren(h('option', { value: '' }, 'Could not load classes: ' + e.message)));
+    modal('Add a section', h('div', { class: 'form' },
+      box.el, h('label', {}, 'Section name', name),
+      h('button', { class: 'btn gold big', onclick: (e) => busy(e.target, async () => { const d = await call('addSection', { name: name.value, rows: box.rows() }); secFilter = d.section; added(d); }) }, 'Add this section'),
+      app.owner ? h('details', {}, h('summary', {}, 'Or bring one of your own classes straight from Google Classroom'),
+        h('div', { class: 'row' }, courses, h('button', { class: 'btn', onclick: (e) => { if (courses.value) busy(e.target, async () => { const d = await call('importCourse', { course: courses.value, name: courses.selectedOptions[0].textContent.slice(0, 40) }); secFilter = d.section; added(d); }); } }, 'Import'))) : null));
+  };
+  const addStudents = (sec) => {
+    const box = rosterBox();
+    modal('Add students to ' + sec.name, h('div', { class: 'form' }, box.el,
+      h('button', { class: 'btn gold big', onclick: (e) => busy(e.target, async () => added(await call('addPeople', { section: sec.id, rows: box.rows() }))) }, 'Add these students')));
+  };
+  const editSection = (sec) => {
+    const name = h('input', { type: 'text', value: sec.name, maxLength: 40 });
+    const owner = app.owner && data.teachers ? h('select', {}, data.teachers.map((t) => h('option', { value: t.email, selected: t.name === sec.teacher }, t.name + (t.admin ? ' (admin)' : '')))) : null;
+    modal(sec.name, h('div', { class: 'form' },
+      h('label', {}, 'Section name', name), owner ? h('label', {}, 'Teacher', owner) : null,
+      h('div', { class: 'row between' },
+        h('button', { class: 'btn danger', disabled: sec.count > 0, title: sec.count ? 'Move or remove its students first' : '', onclick: (e) => busy(e.target, async () => { take(await call('removeSection', { id: sec.id })); closeModal(); }) }, 'Remove section'),
+        h('button', { class: 'btn gold', onclick: (e) => busy(e.target, async () => { take(await call('saveSection', Object.assign({ id: sec.id, name: name.value }, owner && owner.selectedOptions[0].textContent.replace(' (admin)', '') !== sec.teacher ? { teacher: owner.value } : {}))); closeModal(); }) }, 'Save')),
+      sec.count ? h('p', { class: 'muted small' }, 'A section can be removed once it has no students.') : null));
   };
 
   // Quests a student already finished on paper: tick them, and each becomes an approved quest with its XP and treasure.
@@ -140,7 +206,7 @@ export function teacherPage(app) {
     const group = (key, title, list) => h('div', { class: 'tier t' + key }, h('h2', {}, title), list.map(box));
     const at = order.findIndex((x) => x.id === p.id), next = order[at + 1];
     const save = (then) => (e) => busy(e.target, async () => {
-      if (ticks.size) { take(await app.call('awardQuests', { person: p.id, quests: [...ticks] })); toast(p.name + ': ' + sum.textContent); }
+      if (ticks.size) { take(await call('awardQuests', { person: p.id, quests: [...ticks] })); toast(p.name + ': ' + sum.textContent); }
       closeModal();
       if (then) paperQuests(data.people.find((x) => x.id === then.id) || then, order);
     });
@@ -160,64 +226,89 @@ export function teacherPage(app) {
     modal('Give XP to ' + p.name, h('div', { class: 'form' },
       h('label', {}, 'For', quest), h('label', {}, 'XP', xp), h('label', {}, 'Note', note),
       h('p', { class: 'muted' }, 'Picking a quest also puts its treasure in their satchel. A negative number takes XP away.'),
-      h('button', { class: 'btn gold big', onclick: (e) => busy(e.target, async () => { take(await app.call('award', { person: p.id, quest: quest.value, xp: Number(xp.value), note: note.value })); closeModal(); toast('Done!'); }) }, 'Give XP')));
+      h('button', { class: 'btn gold big', onclick: (e) => busy(e.target, async () => { take(await call('award', { person: p.id, quest: quest.value, xp: Number(xp.value), note: note.value })); closeModal(); toast('Done!'); }) }, 'Give XP')));
   };
 
-  const editPerson = (p, teams) => {
+  const editPerson = (p, secs) => {
     const name = h('input', { type: 'text', value: p.name, maxLength: 18 });
-    const team = h('select', {}, teams.map((t) => h('option', { value: t, selected: t === p.team }, t)));
-    const role = h('select', {}, h('option', { value: 'student', selected: p.role !== 'teacher' }, 'Student'), h('option', { value: 'teacher', selected: p.role === 'teacher' }, 'Teacher'));
+    const sec = h('select', {}, secs.map((x) => h('option', { value: x.id, selected: x.id === p.section }, x.name)));
+    const game = h('input', { type: 'checkbox', checked: p.game });
     modal('Edit ' + p.name, h('div', { class: 'form' },
-      h('label', {}, 'Name on the ladder', name), h('label', {}, 'Team', team),
-      app.owner ? h('label', {}, 'Role', role) : null,
+      h('label', {}, 'Name on the ladder', name), h('label', {}, 'Section', sec),
+      h('label', { class: 'check' }, game, ' Game unlocked for ' + p.name + ' (it also opens by itself at ' + app.cfg.ranks[app.cfg.gameRank].name + ')'),
       h('div', { class: 'row between' },
-        h('button', { class: 'btn danger', onclick: (e) => { if (confirm('Remove ' + p.name + ' from the ladder?')) busy(e.target, async () => { take(await app.call('removePerson', { id: p.id })); closeModal(); }); } }, 'Remove'),
-        h('button', { class: 'btn gold', onclick: (e) => busy(e.target, async () => { take(await app.call('savePerson', Object.assign({ id: p.id, name: name.value, team: team.value }, app.owner ? { role: role.value } : {}))); closeModal(); }) }, 'Save'))));
+        h('button', { class: 'btn danger', onclick: (e) => { if (confirm('Remove ' + p.name + ' from the ladder?')) busy(e.target, async () => { take(await call('removePerson', { id: p.id })); closeModal(); }); } }, 'Remove'),
+        h('button', { class: 'btn gold', onclick: (e) => busy(e.target, async () => { take(await call('savePerson', { id: p.id, name: name.value, section: sec.value, game: game.checked })); closeModal(); }) }, 'Save'))));
   };
 
-  const addPeople = (teams) => {
-    const team = h('select', {}, teams.map((t) => h('option', { value: t }, t)));
-    const text = h('textarea', { rows: 7, placeholder: 'Sadie, sadie@school.org, 20\nBode, bode@school.org' });
-    const courses = h('select', {}, h('option', { value: '' }, 'Loading your classes…'));
-    app.call('courses').then((list) => courses.replaceChildren(h('option', { value: '' }, list.length ? 'Choose a class' : 'No classes found'), ...list.map((c) => h('option', { value: c.id }, c.name))),
-      (e) => courses.replaceChildren(h('option', { value: '' }, 'Could not load classes: ' + e.message)));
-    const done = (d) => { take(d); closeModal(); toast(d.added + ' added' + (d.skipped ? ', ' + d.skipped + ' skipped (already here or no email)' : '')); };
-    modal('Add students', h('div', { class: 'form' },
-      h('label', {}, 'Put them on', team),
-      h('h3', {}, 'From Google Classroom'),
-      h('div', { class: 'row' }, courses, h('button', { class: 'btn gold', onclick: (e) => { if (courses.value) busy(e.target, async () => done(await app.call('importCourse', { course: courses.value, team: team.value }))); } }, 'Import')),
-      h('h3', {}, 'Or paste a list'),
-      h('p', { class: 'muted' }, 'One student per line: name, school email, and (if they have some) the XP they already earned on the paper ladder.'),
-      text,
-      h('button', { class: 'btn gold', onclick: (e) => busy(e.target, async () => done(await app.call('addPeople', { text: text.value, team: team.value }))) }, 'Add these students')));
+  // the email the admin sends a new teacher: it opens in Gmail to read over and send
+  const invite = (t) => {
+    const link = app.params.link || location.href.split(/[?#]/)[0], guide = app.cfg.guideLink;
+    const body = ['Hi ' + t.name + ',', '', 'I have added you as a teacher on Ascend the Ladder, our quest ladder for social studies. Students do optional quests, you approve them, and their characters climb the ladder on your wall display.', '',
+      'Open it here with your school Google account:', link, '', 'To get started:',
+      '1. In Google Classroom, open a class, go to Grades, open the gear and choose "Download all grades as CSV".',
+      '2. In Ascend the Ladder, open Students, press "Add a section" and choose that file. Only first names, last initials and school emails are kept.',
+      '3. Do the same for each of your sections. Your students open the same link and are signed in already.',
+      '4. Open Setup to choose what your wall display shows, then press "Open the display" on the classroom screen.',
+      '5. When a student finishes a quest it appears under Requests for you to approve.', '',
+      guide ? 'A short slideshow with pictures of every step:' : null, guide || null, guide ? '' : null, 'Thanks!'].filter((x) => x != null).join('\n');
+    window.open('https://mail.google.com/mail/?view=cm&fs=1&to=' + encodeURIComponent(t.email) + '&su=' + encodeURIComponent('You are set up on Ascend the Ladder') + '&body=' + encodeURIComponent(body), '_blank', 'noopener');
   };
 
   const setup = () => {
-    const cfg = app.cfg;
-    const mins = cfg.ranks.map((r, i) => h('input', { type: 'number', value: r.min, min: 0, disabled: i === 0, class: 'xp-in' }));
-    const teams = h('input', { type: 'text', value: cfg.teams.join(', ') });
-    const open = h('input', { type: 'checkbox', checked: cfg.openJoin });
-    const shown = cfg.display || { team: '', land: '' };
-    const showTeam = h('select', {}, h('option', { value: '' }, 'Each team in turn'), cfg.teams.map((t) => h('option', { value: t, selected: t === shown.team }, 'Stay on ' + t)));
+    const cfg = app.cfg, save = async (patch, say) => { const r = await app.call('saveSetup', patch); app.cfg = r.cfg; data.cfg = r.cfg; app.stale = true; toast(say || 'Saved!'); };
+    const shown = cfg.display;
+    const showWho = h('select', {}, [['mine', 'My sections'], ['team', 'Every section on my team'], ['all', 'Every section on every team']].map(([v, t]) => h('option', { value: v, selected: v === shown.show }, t)));
     const showLand = h('select', {}, h('option', { value: '' }, 'A new land each night'), LANDS.map((l) => h('option', { value: l.id, selected: l.id === shown.land }, 'Stay in ' + l.name)));
-    showTeam.onchange = showLand.onchange = (e) => busy(e.target, async () => {
-      const r = await app.call('saveSetup', { display: { team: showTeam.value, land: showLand.value } });
-      app.cfg = r.cfg; data.cfg = r.cfg; app.stale = true; toast('Saved! The display follows within a minute.');
-    });
-    return h('div', { class: 'stack' },
-      h('div', { class: 'card' }, h('h2', {}, 'The class display'),
-        h('p', {}, 'For the monitor on the wall. It shows one team at a time, takes turns between teams, and refreshes itself.'),
-        h('div', { class: 'row' }, h('button', { class: 'btn gold', onclick: () => app.go('display') }, 'Open the display'), h('span', { class: 'muted' }, 'Press F11 for full screen, M to turn movement on or off, T for the next team, L for the next land, Esc to come back.')),
-        h('div', { class: 'row show-picks' }, h('label', {}, 'Team', showTeam), h('label', {}, 'Land', showLand)),
-        h('p', { class: 'muted small' }, 'These two choices are for every screen showing the display, and the same choices appear on the display itself when you move the mouse. To start the monitor straight on the display, add ?view=display to the end of the app link.')),
+    showWho.onchange = showLand.onchange = (e) => busy(e.target, () => save({ display: { show: showWho.value, section: showWho.value === shown.show ? shown.section : '', land: showLand.value } }, 'Saved! Your display follows within a minute.'));
+    const display = h('div', { class: 'card' }, h('h2', {}, 'My class display'),
+      h('p', {}, 'For the screen on your wall. It shows one section at a time and refreshes itself.'),
+      h('div', { class: 'row' }, h('button', { class: 'btn gold', onclick: () => app.go('display') }, 'Open the display'), h('span', { class: 'muted' }, 'Press F11 for full screen, M to turn movement on or off, T for the next section, L for the next land, Esc to come back.')),
+      h('div', { class: 'row show-picks' }, h('label', {}, 'Show', showWho), h('label', {}, 'Land', showLand)),
+      h('p', { class: 'muted small' }, 'These are your own choices; other teachers have theirs. Move the mouse on the display to stay on one section or take turns. To start a screen straight on the display, add ?view=display to the end of the app link.'),
+      cfg.guideLink ? h('p', {}, h('a', { href: cfg.guideLink, target: '_blank', rel: 'noopener' }, 'How to use Ascend the Ladder (slideshow) ↗')) : null);
+    if (!app.owner) return h('div', { class: 'stack' }, display,
+      h('div', { class: 'card' }, h('h2', {}, 'The Caravan game'), h('p', {}, 'A trading game on the Silk Road, as a reward. It opens by itself when a student reaches ', h('strong', {}, cfg.ranks[cfg.gameRank].name), ', with ' + cfg.gameRuns + (cfg.gameRuns === 1 ? ' run' : ' runs') + ' a day. It gives no XP.'),
+        h('p', { class: 'muted' }, 'To open it sooner, tick “Game unlocked” on a section (Students tab) or on one student (Edit).')));
+
+    // the admin's part: teachers and teams, the rungs, the game
+    const teams = cfg.teams, list = data.teachers || [];
+    const tName = h('input', { type: 'text', maxLength: 18, placeholder: 'Name, for example Mr Lee' }), tMail = h('input', { type: 'text', maxLength: 120, placeholder: 'School email' });
+    const tTeam = h('select', {}, h('option', { value: '' }, 'No team'), teams.map((t) => h('option', { value: t }, t)));
+    const guide = h('input', { type: 'url', value: cfg.guideLink, placeholder: 'https://docs.google.com/presentation/…' });
+    const teachers = h('div', { class: 'card' }, h('h2', {}, 'Teachers'),
+      h('p', { class: 'muted' }, 'Each teacher adds their own sections and sees only their own students. You are the admin: you can see everyone.'),
+      h('table', { class: 'table' }, h('thead', {}, h('tr', {}, ['Teacher', 'Team', 'Sections', ''].map((t) => h('th', {}, t)))), h('tbody', {}, list.map((t) => h('tr', {},
+        h('td', {}, h('strong', {}, t.name), t.admin ? h('span', { class: 'kind idea' }, 'Admin') : null, h('div', { class: 'muted small' }, t.email)),
+        h('td', {}, h('select', { 'aria-label': 'Team of ' + t.name, onchange: (e) => busy(e.target, async () => take(await call('saveTeacher', { email: t.email, name: t.name, team: e.target.value }))) }, h('option', { value: '' }, 'No team'), teams.map((x) => h('option', { value: x, selected: x === t.team }, x)))),
+        h('td', { class: 'num' }, t.sections),
+        h('td', { class: 'acts' }, t.admin ? null : h('button', { class: 'btn small gold', onclick: () => invite(t) }, 'Email instructions'),
+          t.admin ? null : h('button', { class: 'btn small', onclick: (e) => { if (confirm('Remove ' + t.name + ' as a teacher? Their sections and students stay, in your care.')) busy(e.target, async () => take(await call('removeTeacher', { id: t.id }))); } }, 'Remove')))))),
+      h('h3', {}, 'Add a teacher'),
+      h('div', { class: 'row add-teacher' }, tName, tMail, tTeam, h('button', { class: 'btn gold', onclick: (e) => busy(e.target, async () => {
+        const d = await call('saveTeacher', { email: tMail.value, name: tName.value, team: tTeam.value });
+        const t = d.teachers.find((x) => x.email === tMail.value.trim().toLowerCase());
+        take(d); toast('Added. Press “Email instructions” to tell them how to start.');
+        if (t && confirm('Open an email to ' + t.name + ' with the instructions now?')) invite(t);
+      }) }, 'Add')),
+      h('label', {}, 'Link to the how-to slideshow (goes in the email and on every teacher’s Setup page)', guide),
+      h('button', { class: 'btn', onclick: (e) => busy(e.target, () => save({ guideLink: guide.value })) }, 'Save link'));
+
+    const mins = cfg.ranks.map((r, i) => h('input', { type: 'number', value: r.min, min: 0, disabled: i === 0, class: 'xp-in' }));
+    const teamNames = h('input', { type: 'text', value: cfg.teams.join(', ') });
+    const open = h('input', { type: 'checkbox', checked: cfg.openJoin });
+    const gameRank = h('select', {}, cfg.ranks.map((r, i) => h('option', { value: i, selected: i === cfg.gameRank }, i ? r.name + ' (' + r.min + ' XP)' : 'Everyone, from the start')));
+    const gameRuns = h('input', { type: 'number', value: cfg.gameRuns, min: 1, max: 20, class: 'xp-in' });
+    return h('div', { class: 'stack' }, display, teachers,
+      h('div', { class: 'card' }, h('h2', {}, 'The Caravan game'),
+        h('p', { class: 'muted' }, 'A trading game on the Silk Road, as a reward. It gives no XP. Any teacher can also unlock it for a section or a student.'),
+        h('div', { class: 'row show-picks' }, h('label', {}, 'Opens by itself at', gameRank), h('label', {}, 'Runs each day', gameRuns)),
+        h('button', { class: 'btn gold', onclick: (e) => busy(e.target, () => save({ gameRank: Number(gameRank.value), gameRuns: Number(gameRuns.value) })) }, 'Save game')),
       h('div', { class: 'card' }, h('h2', {}, 'XP for each rung'),
         h('div', { class: 'rungs' }, cfg.ranks.map((r, i) => h('label', { class: 'rung' }, h('span', {}, r.name), mins[i])).reverse()),
-        h('h2', {}, 'Teams'), h('label', {}, 'Names, separated by commas', teams),
-        h('label', { class: 'check' }, open, ' Students can join by themselves (you approve their name before it shows)'),
-        h('button', { class: 'btn gold', onclick: (e) => busy(e.target, async () => {
-          const r = await app.call('saveSetup', { mins: mins.map((m) => Number(m.value)), teams: teams.value.split(','), openJoin: open.checked });
-          app.cfg = r.cfg; data.cfg = r.cfg; app.stale = true; toast('Saved!'); draw();
-        }) }, 'Save setup')),
+        h('h2', {}, 'Teams'), h('label', {}, 'Team names, separated by commas. Each teacher is on one.', teamNames),
+        h('label', { class: 'check' }, open, ' Students who are not on a class list can join by themselves (their teacher approves the name before it shows)'),
+        h('button', { class: 'btn gold', onclick: (e) => busy(e.target, async () => { await save({ mins: mins.map((m) => Number(m.value)), teams: teamNames.value.split(','), openJoin: open.checked }); draw(); }) }, 'Save setup')),
       app.demo ? h('div', { class: 'card' }, h('h2', {}, 'Demo'), h('p', { class: 'muted' }, 'This is demo mode: the students are made up and everything is kept in this browser.'),
         h('button', { class: 'btn', onclick: () => { app.demo.reset(); location.reload(); } }, 'Start the demo over')) : null);
   };

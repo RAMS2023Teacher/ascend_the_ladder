@@ -8,7 +8,7 @@ import { loadServer, OWNER } from '../tests/fake-gas.mjs';
 const dist = new URL('../dist/', import.meta.url);
 const file = (n) => readFileSync(new URL(n, dist), 'utf8');
 const server = loadServer(dist);
-server.api(OWNER, 'addPeople', { text: 'Ari, ari@school.test, 45\nBea, bea@school.test, 110\nCruz, cruz@school.test', team: 'Team 3' });
+server.api(OWNER, 'addSection', { name: 'Period 1', text: 'Ari, ari@school.test, 45\nBea, bea@school.test, 110\nCruz, cruz@school.test' });
 
 const STUB = `<script>
 window.google = { script: { run: (function make(ok, bad) { return {
@@ -31,7 +31,7 @@ createServer((req, res) => {
     return;
   }
   const clean = (v) => String(v || '').replace(/[^\w .-]/g, '').slice(0, 40);
-  const params = JSON.stringify({ view: clean(url.searchParams.get('view')), team: clean(url.searchParams.get('team')), land: clean(url.searchParams.get('land')) });
+  const params = JSON.stringify({ view: clean(url.searchParams.get('view')), section: clean(url.searchParams.get('section')), link: 'http://localhost:8081/', land: clean(url.searchParams.get('land')) });
   const html = file('Index.html').replace(/<\?!= include_\('(\w+)'\) \?>/g, (_, n) => file(n + '.html')).replace('<?!= params ?>', params).replace('<head>', '<head>' + STUB);
   res.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }).end(html);
 }).listen(Number(process.env.PORT) || 8081, () => console.log('Packed app: http://localhost:' + (Number(process.env.PORT) || 8081)));
