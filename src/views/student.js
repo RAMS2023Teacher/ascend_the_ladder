@@ -48,7 +48,7 @@ export function homePage(app) {
       open.length ? h('div', { class: 'card' }, h('h2', {}, 'On the way'), open.map((c) => claimRow(app, c))) : null,
       h('div', { class: 'card' }, h('h2', {}, 'My satchel'), satchel(me.items)),
       me.game ? h('div', { class: 'card game-card' }, h('h2', {}, 'Caravan'),
-        me.game.open ? h('p', {}, 'Lead a caravan down the Silk Road.' + (me.game.best ? ' Your best: ' + me.game.best + ' gold.' : '')) : h('p', { class: 'muted' }, 'A trading game. It unlocks when you reach ' + me.game.need + '.'),
+        me.game.open ? h('p', {}, 'Lead a caravan down the Silk Road.' + (me.game.tickets ? ' You have ' + me.game.tickets + (me.game.tickets === 1 ? ' ticket.' : ' tickets.') : '') + (me.game.best ? ' Your best: ' + me.game.best + ' gold.' : '')) : h('p', { class: 'muted' }, 'A trading game. ' + (me.game.need ? 'It unlocks when you reach ' + me.game.need + '.' : me.game.how === 'quest' ? 'You get a ticket each time your teacher approves a quest.' : 'Your teacher gives out tickets to play.')),
         me.game.open ? h('button', { class: 'btn gold', onclick: () => app.go('game') }, 'Play') : null) : null,
       h('div', { class: 'card' }, h('h2', {}, 'My adventures'),
         done.length ? done.map((c) => claimRow(app, c)) : h('p', { class: 'muted' }, 'None yet. Finish your classwork, then pick a quest.'))));

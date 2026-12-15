@@ -7,12 +7,12 @@
 // Every cell is text. Names end in _ so Apps Script never offers them to the browser directly.
 
 const TABLES = {
-  People: ['id', 'email', 'name', 'team', 'role', 'ok', 'look', 'joined_at', 'section', 'game'],
+  People: ['id', 'email', 'name', 'team', 'role', 'ok', 'look', 'joined_at', 'section', 'game', 'tickets'],
   Claims: ['id', 'person', 'quest', 'xp', 'status', 'note', 'link', 'reply', 'by', 'created_at', 'decided_at'],
   Settings: ['id', 'value'],
   Feedback: ['id', 'person', 'kind', 'text', 'created_at'],
   Sections: ['id', 'name', 'teacher', 'game', 'created_at'],
-  Games: ['id', 'person', 'gold', 'created_at'],
+  Games: ['id', 'person', 'gold', 'created_at', 'ticket'],
 };
 
 // Who is who. The teacher who deployed the app is the admin (`who.owner`): the admin adds teachers and puts each on a
@@ -24,7 +24,7 @@ const TABLES = {
 // Methods that change nothing. Apps Script skips the save lock for these.
 const READS = ['boot', 'board', 'teacher'];
 
-const TEACHER_ONLY = ['teacher', 'decide', 'award', 'awardQuests', 'savePerson', 'removePerson', 'movePeople', 'addPeople', 'addSection', 'saveSection', 'removeSection', 'saveSetup', 'feedbackDone'];
+const TEACHER_ONLY = ['teacher', 'decide', 'award', 'awardQuests', 'savePerson', 'removePerson', 'movePeople', 'addPeople', 'addSection', 'saveSection', 'removeSection', 'saveSetup', 'feedbackDone', 'giveTickets'];
 const ADMIN_ONLY = ['saveTeacher', 'removeTeacher'];
 const SHOWS = ['mine', 'team', 'all'];
 
@@ -109,6 +109,7 @@ function config_(store, email) {
     display: display_(Object.assign({ land: old && old.land }, json_(get('display:' + (email || '')), {}))),
     gameRank: rank >= 0 && rank < RANKS.length ? rank : 4,
     gameRuns: runs >= 1 && runs <= 20 ? runs : 3,
+    game: play_(json_(get('game:' + (email || '')), {})),
     guideLink: link_(get('guideLink')),
   };
 }
@@ -117,6 +118,21 @@ function config_(store, email) {
 function display_(d) {
   const land = text_(d && d.land, 16);
   return { show: SHOWS.indexOf(d && d.show) >= 0 ? d.show : 'mine', section: text_(d && d.section, 40), land: /^[a-z]+$/.test(land) ? land : '' };
+}
+
+/**
+ * When a teacher's own students may play Caravan. `when` is 'school' (the admin's rank and runs), 'rank' (this
+ * teacher's own rank and runs a day), 'quest' (a ticket each time a quest is approved) or 'ticket' (only tickets
+ * the teacher hands out). A ticket is one run, and a teacher may hand them out under any of the four.
+ */
+const WHENS = ['school', 'rank', 'quest', 'ticket'];
+function play_(g) {
+  const rank = Math.round(Number(g && g.rank)), runs = Math.round(Number(g && g.runs));
+  return { when: WHENS.indexOf(g && g.when) >= 0 ? g.when : 'school', rank: rank >= 0 && rank < RANKS.length ? rank : 4, runs: runs >= 1 && runs <= 20 ? runs : 3 };
+}
+function playOf_(store, teacher) {
+  const r = store.all('Settings').find((x) => x.id === 'game:' + teacher);
+  return play_(r ? json_(r.value, {}) : {});
 }
 
 const keyOf_ = (p) => p.section || p.team || 'Unsorted';
@@ -179,14 +195,27 @@ function board_(store, cfg, w, pick) {
   return { people: shown.map((p) => card_(p, claims, xp, cfg, w)), sections: sections.map((s) => ({ id: s.id, name: s.name, teacher: s.teacherName, team: s.team })), recent };
 }
 
-/** Whether the Caravan game is open to a student, how many runs are left today, and their best. */
+/**
+ * Whether the Caravan game is open to a student, how many runs they have now, and their best.
+ * Runs come from the day's allowance (when their rank or a teacher's tick opens the game) and from tickets.
+ */
 function game_(store, cfg, p, rung, w, now) {
   const runs = store.all('Games').filter((g) => g.person === p.id);
   const today = String(now).slice(0, 10);
+  const sec = w.byId[keyOf_(p)], play = playOf_(store, sec.teacher);
+  const rank = play.when === 'rank' ? play.rank : cfg.gameRank, perDay = play.when === 'rank' ? play.runs : cfg.gameRuns;
+  const byRank = play.when === 'school' || play.when === 'rank';
+  const daily = (byRank && rung >= rank) || p.game === '1' || sec.game;
+  const tickets = Math.max(0, Math.round(Number(p.tickets)) || 0);
+  const day = daily ? Math.max(0, perDay - runs.filter((g) => g.ticket !== '1' && String(g.created_at).slice(0, 10) === today).length) : 0;
   return {
-    open: rung >= cfg.gameRank || p.game === '1' || w.byId[keyOf_(p)].game,
-    need: cfg.ranks[cfg.gameRank].name,
-    left: Math.max(0, cfg.gameRuns - runs.filter((g) => String(g.created_at).slice(0, 10) === today).length),
+    open: daily || tickets > 0,
+    daily: !!daily,
+    how: play.when,
+    need: byRank ? cfg.ranks[rank].name : '',
+    left: day + tickets,
+    day,
+    tickets,
     best: runs.reduce((m, g) => Math.max(m, Number(g.gold) || 0), 0),
   };
 }
@@ -216,7 +245,7 @@ function teacherView_(store, cfg, w, ctx) {
   for (const p of kids) names[p.id] = p;
   const out = {
     all: !!(ctx.all && ctx.owner),
-    people: kids.map((p) => Object.assign(card_(p, claims, xp, cfg, w), { email: p.email, ok: p.ok === '1', game: p.game === '1' })),
+    people: kids.map((p) => Object.assign(card_(p, claims, xp, cfg, w), { email: p.email, ok: p.ok === '1', game: p.game === '1', tickets: Math.max(0, Math.round(Number(p.tickets)) || 0) })),
     pending: claims.filter((c) => c.status === 'pending' && names[c.person])
       .sort((a, b) => (a.created_at > b.created_at ? 1 : -1))
       .map((c) => ({ id: c.id, person: c.person, name: names[c.person].name, section: w.byId[keyOf_(names[c.person])].name, quest: c.quest, xp: Number(c.xp) || 0, note: c.note, link: c.link, at: c.created_at })),
@@ -289,7 +318,7 @@ function handle_(store, who, method, args, now) {
         out.moved++; continue;
       }
       known[mail] = true;
-      const p = { id: id_(), email: mail, name, team: '', role: 'student', ok: '1', look: '', joined_at: now, section: sec.id, game: '' };
+      const p = { id: id_(), email: mail, name, team: '', role: 'student', ok: '1', look: '', joined_at: now, section: sec.id, game: '', tickets: '' };
       store.insert('People', p);
       const xp = Math.round(Number(r.xp));
       if (xp > 0) store.insert('Claims', { id: id_(), person: p.id, quest: '', xp: String(xp_(xp, 1000)), status: 'approved', note: 'XP earned on the paper ladder', link: '', reply: '', by: email, created_at: now, decided_at: now });
@@ -319,7 +348,7 @@ function handle_(store, who, method, args, now) {
       const name = need_(name_(a.name), 'Type the first name you go by.');
       const sec = need_(w.byId[a.section], 'Pick your class.');
       // A self-typed name stays off the class display until a teacher has seen it.
-      me = { id: id_(), email, name, team: '', role: 'student', ok: '0', look: JSON.stringify(cleanLook(a.look, 0)), joined_at: now, section: sec.id, game: '' };
+      me = { id: id_(), email, name, team: '', role: 'student', ok: '0', look: JSON.stringify(cleanLook(a.look, 0)), joined_at: now, section: sec.id, game: '', tickets: '' };
       store.insert('People', me);
       return mine();
     }
@@ -361,8 +390,10 @@ function handle_(store, who, method, args, now) {
       need_(me && !teacher, 'Join first.');
       const g = mine().game;
       need_(g.open, 'The game is still locked.');
-      need_(g.left > 0, 'You have played all your runs for today.');
-      store.insert('Games', { id: id_(), person: me.id, gold: String(Math.max(0, Math.min(100000, Math.round(Number(a.gold)) || 0))), created_at: now });
+      need_(g.left > 0, g.daily ? 'You have played all your runs for today.' : 'You need a ticket to play.');
+      // the day's runs are used first; after that a run costs a ticket
+      if (!g.day) store.update('People', me.id, { tickets: String(g.tickets - 1) });
+      store.insert('Games', { id: id_(), person: me.id, gold: String(Math.max(0, Math.min(100000, Math.round(Number(a.gold)) || 0))), created_at: now, ticket: g.day ? '' : '1' });
       return mine();
     }
 
@@ -377,6 +408,9 @@ function handle_(store, who, method, args, now) {
         ? { status: 'approved', xp: String(xp_(a.xp == null ? c.xp : a.xp, 100)) }
         : { status: 'returned' };
       store.update('Claims', c.id, Object.assign(patch, { reply: text_(a.reply, 200), by: email, decided_at: now }));
+      // where the student's teacher gives a game ticket for each approved quest
+      const p = people.find((x) => x.id === c.person);
+      if (a.ok && playOf_(store, w.byId[keyOf_(p)].teacher).when === 'quest') store.update('People', p.id, { tickets: String(Math.min(99, (Math.round(Number(p.tickets)) || 0) + 1)) });
       return view();
     }
     case 'award': {
@@ -398,6 +432,14 @@ function handle_(store, who, method, args, now) {
         store.insert('Claims', { id: id_(), person: p.id, quest: quest.id, xp: String(quest.xp), status: 'approved', note: 'Done on paper', link: '', reply: '', by: email, created_at: now, decided_at: now });
       }
       return view();
+    }
+    case 'giveTickets': {
+      // game tickets, one run each: to the students ticked, or to a whole section
+      const n = Math.max(1, Math.min(10, Math.round(Number(a.n)) || 1));
+      let to = (Array.isArray(a.ids) ? a.ids : []).slice(0, 400).map(student);
+      if (a.section) { const sec = w.byId[a.section]; need_(owns(sec), 'Pick one of your sections.'); to = people.filter((p) => p.role !== 'teacher' && keyOf_(p) === sec.id); }
+      for (const p of to) store.update('People', p.id, { tickets: String(Math.min(99, (Math.round(Number(p.tickets)) || 0) + n)) });
+      return view({ gave: to.length });
     }
     case 'movePeople': {
       const sec = w.byId[a.section];
@@ -463,7 +505,7 @@ function handle_(store, who, method, args, now) {
       const old = people.find((p) => p.email === mail);
       const name = name_(a.name) || (old && old.name) || name_(mail.split('@')[0]);
       if (old) store.update('People', old.id, { name, team, role: 'teacher', ok: '1' });
-      else store.insert('People', { id: id_(), email: mail, name, team, role: 'teacher', ok: '1', look: '', joined_at: now, section: '', game: '' });
+      else store.insert('People', { id: id_(), email: mail, name, team, role: 'teacher', ok: '1', look: '', joined_at: now, section: '', game: '', tickets: '' });
       return view();
     }
     case 'removeTeacher': {
@@ -491,6 +533,7 @@ function handle_(store, who, method, args, now) {
       if (a.gameRuns != null) put('gameRuns', String(Math.max(1, Math.min(20, Math.round(Number(a.gameRuns)) || 3))));
       if (a.guideLink != null) put('guideLink', link_(a.guideLink));
       if (a.display != null) put('display:' + email, JSON.stringify(display_(a.display)));
+      if (a.game != null) put('game:' + email, JSON.stringify(play_(a.game)));
       return { cfg: config_(store, email) };
     }
   }

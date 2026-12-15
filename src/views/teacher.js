@@ -128,13 +128,14 @@ export function teacherPage(app) {
       const to = h('select', { 'aria-label': 'Section to move to' }, mine.map((s) => h('option', { value: s.id }, s.name)));
       bulk.replaceChildren(h('strong', {}, picked.size + ' selected'), h('span', {}, 'Move to'), to,
         h('button', { class: 'btn small gold', onclick: (e) => busy(e.target, async () => { const n = picked.size, name = to.selectedOptions[0].textContent, d = await call('movePeople', { ids: [...picked], section: to.value }); picked.clear(); take(d); toast(n + ' moved to ' + name); }) }, 'Move'),
+        h('button', { class: 'btn small', title: 'One ticket is one run of the Caravan game', onclick: (e) => busy(e.target, async () => { const d = await call('giveTickets', { ids: [...picked] }); picked.clear(); take(d); toast(d.gave + (d.gave === 1 ? ' student' : ' students') + ' got a game ticket'); }) }, 'Give a game ticket'),
         h('button', { class: 'btn small', onclick: () => { picked.clear(); draw(); } }, 'Clear'));
     };
     const all = h('input', { type: 'checkbox', 'aria-label': 'Select everyone shown', checked: rows.length > 0 && rows.every((p) => picked.has(p.id)), onchange: (e) => { rows.forEach((p) => (e.target.checked ? picked.add(p.id) : picked.delete(p.id))); draw(); } });
     drawBulk();
     const row = (p) => h('tr', {},
       h('td', { class: 'tick' }, h('input', { type: 'checkbox', 'aria-label': 'Select ' + p.name, checked: picked.has(p.id), onchange: (e) => { if (e.target.checked) picked.add(p.id); else picked.delete(p.id); all.checked = rows.every((x) => picked.has(x.id)); drawBulk(); } })),
-      h('td', {}, h('strong', {}, p.name), h('div', { class: 'muted small' }, p.email)),
+      h('td', {}, h('strong', {}, p.name), h('div', { class: 'muted small' }, p.email + (p.tickets ? ' · ' + p.tickets + (p.tickets === 1 ? ' game ticket' : ' game tickets') : ''))),
       h('td', {}, p.sectionName),
       h('td', {}, app.cfg.ranks[p.rung].name),
       h('td', { class: 'num' }, p.xp),
@@ -146,6 +147,7 @@ export function teacherPage(app) {
     const secBar = sec && (sec.mine || app.owner) ? h('div', { class: 'row sec-bar' },
       h('strong', {}, sec.name), everyone ? h('span', { class: 'muted' }, sec.teacher + (sec.team ? ' · ' + sec.team : '')) : null, h('span', { class: 'grow' }),
       h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: sec.game, onchange: (e) => busy(e.target, async () => take(await call('saveSection', { id: sec.id, game: e.target.checked }))) }), ' Game unlocked for this section'),
+      h('button', { class: 'btn small', title: 'One ticket is one run of the Caravan game', onclick: (e) => busy(e.target, async () => { const d = await call('giveTickets', { section: sec.id }); take(d); toast('A game ticket for each of the ' + d.gave + ' in ' + sec.name); }) }, 'Game ticket for all'),
       h('button', { class: 'btn small', onclick: () => addStudents(sec) }, 'Add students'),
       h('button', { class: 'btn small', onclick: () => editSection(sec) }, 'Section settings')) : null;
     return h('div', { class: 'stack' },
@@ -250,7 +252,7 @@ export function teacherPage(app) {
     const game = h('input', { type: 'checkbox', checked: p.game });
     modal('Edit ' + p.name, h('div', { class: 'form' },
       h('label', {}, 'Name on the ladder', name), h('label', {}, 'Section', sec),
-      h('label', { class: 'check' }, game, ' Game unlocked for ' + p.name + ' (it also opens by itself at ' + app.cfg.ranks[app.cfg.gameRank].name + ')'),
+      h('label', { class: 'check' }, game, ' Game unlocked for ' + p.name + ' every day' + (p.tickets ? ' (has ' + p.tickets + (p.tickets === 1 ? ' ticket' : ' tickets') + ')' : '')),
       h('div', { class: 'row between' },
         h('button', { class: 'btn danger', onclick: (e) => { if (confirm('Remove ' + p.name + ' from the ladder?')) busy(e.target, async () => { take(await call('removePerson', { id: p.id })); closeModal(); }); } }, 'Remove'),
         h('button', { class: 'btn gold', onclick: (e) => busy(e.target, async () => { take(await call('savePerson', { id: p.id, name: name.value, section: sec.value, game: game.checked })); closeModal(); }) }, 'Save'))));
@@ -282,9 +284,26 @@ export function teacherPage(app) {
       h('div', { class: 'row show-picks' }, h('label', {}, 'Show', showWho), h('label', {}, 'Land', showLand)),
       h('p', { class: 'muted small' }, 'These are your own choices; other teachers have theirs. Move the mouse on the display to stay on one section or take turns. To start a screen straight on the display, add ?view=display to the end of the app link.'),
       cfg.guideLink ? h('p', {}, h('a', { href: cfg.guideLink, target: '_blank', rel: 'noopener' }, 'How to use Ascend the Ladder (slideshow) ↗')) : null);
-    if (!app.owner) return h('div', { class: 'stack' }, display,
-      h('div', { class: 'card' }, h('h2', {}, 'The Caravan game'), h('p', {}, 'A trading game on the Silk Road, as a reward. It opens by itself when a student reaches ', h('strong', {}, cfg.ranks[cfg.gameRank].name), ', with ' + cfg.gameRuns + (cfg.gameRuns === 1 ? ' run' : ' runs') + ' a day. It gives no XP.'),
-        h('p', { class: 'muted' }, 'To open it sooner, tick “Game unlocked” on a section (Students tab) or on one student (Edit).')));
+    const play = cfg.game || { when: 'school', rank: cfg.gameRank, runs: cfg.gameRuns };
+    const school = cfg.ranks[cfg.gameRank].name + ', ' + cfg.gameRuns + (cfg.gameRuns === 1 ? ' run' : ' runs') + ' a day';
+    const when = h('select', {}, [['school', 'The school setting (' + school + ')'], ['rank', 'At a rank I choose'], ['quest', 'A ticket each time I approve a quest'], ['ticket', 'Only with tickets I hand out']].map(([v, t]) => h('option', { value: v, selected: v === play.when }, t)));
+    const myRank = h('select', {}, cfg.ranks.map((r, i) => h('option', { value: i, selected: i === play.rank }, i ? r.name + ' (' + r.min + ' XP)' : 'Everyone, from the start')));
+    const myRuns = h('input', { type: 'number', value: play.runs, min: 1, max: 20, class: 'xp-in' });
+    const own = h('div', { class: 'row show-picks' }, h('label', {}, 'Opens at', myRank), h('label', {}, 'Runs each day', myRuns));
+    const hint = h('p', { class: 'muted small' });
+    const HINTS = {
+      school: 'Your students play when they reach the rank the admin set.',
+      rank: 'Your students play when they reach the rank you pick here.',
+      quest: 'Each quest you approve on the Requests tab gives that student one ticket. A ticket is one run.',
+      ticket: 'Nobody plays until you give a ticket. A ticket is one run.',
+    };
+    const showOwn = () => { own.hidden = when.value !== 'rank'; hint.textContent = HINTS[when.value] + ' On the Students tab you can always give tickets: tick students and press “Give a game ticket”, or “Game ticket for all” on a section.'; };
+    when.onchange = showOwn; showOwn();
+    const myGame = h('div', { class: 'card my-game' }, h('h2', {}, 'When my students play Caravan'),
+      h('p', { class: 'muted' }, 'A trading game on the Silk Road, as a reward. It gives no XP.'),
+      h('div', { class: 'row show-picks' }, h('label', {}, 'My students can play', when)), own, hint,
+      h('button', { class: 'btn gold', onclick: (e) => busy(e.target, () => save({ game: { when: when.value, rank: Number(myRank.value), runs: Number(myRuns.value) } })) }, 'Save'));
+    if (!app.owner) return h('div', { class: 'stack' }, display, myGame);
 
     // the admin's part: teachers and teams, the rungs, the game
     const teams = cfg.teams, list = data.teachers || [];
@@ -314,11 +333,11 @@ export function teacherPage(app) {
     const open = h('input', { type: 'checkbox', checked: cfg.openJoin });
     const gameRank = h('select', {}, cfg.ranks.map((r, i) => h('option', { value: i, selected: i === cfg.gameRank }, i ? r.name + ' (' + r.min + ' XP)' : 'Everyone, from the start')));
     const gameRuns = h('input', { type: 'number', value: cfg.gameRuns, min: 1, max: 20, class: 'xp-in' });
-    return h('div', { class: 'stack' }, display, teachers,
-      h('div', { class: 'card' }, h('h2', {}, 'The Caravan game'),
-        h('p', { class: 'muted' }, 'A trading game on the Silk Road, as a reward. It gives no XP. Any teacher can also unlock it for a section or a student.'),
+    return h('div', { class: 'stack' }, display, myGame, teachers,
+      h('div', { class: 'card' }, h('h2', {}, 'Caravan: the school setting'),
+        h('p', { class: 'muted' }, 'What every teacher starts with. Each teacher can choose their own rule for their students in the card above.'),
         h('div', { class: 'row show-picks' }, h('label', {}, 'Opens by itself at', gameRank), h('label', {}, 'Runs each day', gameRuns)),
-        h('button', { class: 'btn gold', onclick: (e) => busy(e.target, () => save({ gameRank: Number(gameRank.value), gameRuns: Number(gameRuns.value) })) }, 'Save game')),
+        h('button', { class: 'btn gold', onclick: (e) => busy(e.target, () => save({ gameRank: Number(gameRank.value), gameRuns: Number(gameRuns.value) })) }, 'Save school setting')),
       h('div', { class: 'card' }, h('h2', {}, 'XP for each rung'),
         h('div', { class: 'rungs' }, cfg.ranks.map((r, i) => h('label', { class: 'rung' }, h('span', {}, r.name), mins[i])).reverse()),
         h('h2', {}, 'Teams'), h('label', {}, 'Team names, separated by commas. Each teacher is on one.', teamNames),

@@ -174,7 +174,7 @@ test('the game opens at a rank or when a teacher unlocks it, with a few runs a d
   const s = memory();
   const p1 = period(s, 'Ari, ari@school.test\nBea, bea@school.test, 80');
   let ari = run(s, kid('ari'), 'boot').me;
-  assert.deepEqual(ari.game, { open: false, need: 'Explorer', left: 3, best: 0 });
+  assert.deepEqual(ari.game, { open: false, daily: false, how: 'school', need: 'Explorer', left: 0, day: 0, tickets: 0, best: 0 });
   assert.throws(() => run(s, kid('ari'), 'gameDone', { gold: 500 }), /locked/);
   assert.equal(run(s, kid('bea'), 'boot').me.game.open, true, 'an Explorer has it');
   run(s, OWNER, 'savePerson', { id: ari.id, game: true });
@@ -189,6 +189,52 @@ test('the game opens at a rank or when a teacher unlocks it, with a few runs a d
   assert.equal(run(s, kid('ari'), 'boot').me.game.open, true, 'a whole section can be unlocked');
   run(s, OWNER, 'saveSetup', { gameRank: 0, gameRuns: 1 });
   assert.equal(run(s, kid('bea'), 'boot').me.game.left, 1);
+});
+
+test('each teacher chooses when their students play: the school rule, their own rank, a ticket per quest, or tickets by hand', () => {
+  const s = memory();
+  period(s, 'Ari, ari@school.test\nBea, bea@school.test, 80');
+  const rivera = { email: 'rivera@school.test', owner: false, admin: OWNER.email };
+  run(s, OWNER, 'saveTeacher', { email: rivera.email, name: 'Ms Rivera', team: 'Team 2' });
+  let t = run(s, rivera, 'addSection', { name: 'Rivera 2nd', text: 'Cal, cal@school.test\nDee, dee@school.test' });
+  const [cal, dee] = t.people;
+  const game = (n) => run(s, kid(n), 'boot').me.game;
+
+  // her own rank and runs, without touching the admin's students
+  assert.deepEqual(run(s, rivera, 'saveSetup', { game: { when: 'rank', rank: 0, runs: 2 } }).cfg.game, { when: 'rank', rank: 0, runs: 2 });
+  assert.deepEqual([game('cal').open, game('cal').left, game('ari').open], [true, 2, false]);
+  assert.equal(run(s, rivera, 'saveSetup', { game: { when: 'nonsense', rank: 99 } }).cfg.game.when, 'school');
+
+  // tickets by hand: nobody plays by rank, a ticket is one run and is used up
+  run(s, rivera, 'saveSetup', { game: { when: 'ticket' } });
+  assert.deepEqual([game('cal').open, game('cal').how, game('cal').need], [false, 'ticket', '']);
+  assert.throws(() => run(s, kid('cal'), 'gameDone', { gold: 5 }), /locked/);
+  t = run(s, rivera, 'giveTickets', { ids: [cal.id], n: 2 });
+  assert.equal(t.gave, 1); assert.equal(t.people.find((p) => p.id === cal.id).tickets, 2);
+  assert.deepEqual([game('cal').open, game('cal').left, game('dee').open], [true, 2, false]);
+  run(s, kid('cal'), 'gameDone', { gold: 50 });
+  assert.equal(run(s, kid('cal'), 'gameDone', { gold: 60 }).game.left, 0);
+  assert.throws(() => run(s, kid('cal'), 'gameDone', { gold: 5 }), /locked/);
+  assert.equal(run(s, rivera, 'giveTickets', { section: t.sections[0].id }).gave, 2, 'a ticket for the whole section');
+  assert.throws(() => run(s, rivera, 'giveTickets', { ids: [run(s, OWNER, 'teacher').people[0].id] }), /not in one of your sections/);
+  assert.throws(() => run(s, kid('cal'), 'giveTickets', { ids: [cal.id] }), /Only a teacher/);
+
+  // a ticket for each approved quest
+  run(s, rivera, 'saveSetup', { game: { when: 'quest' } });
+  run(s, kid('dee'), 'claim', { quest: 'border', note: 'I drew the border on paper.' });
+  t = run(s, rivera, 'teacher');
+  run(s, rivera, 'decide', { id: t.pending[0].id, ok: true });
+  assert.equal(game('dee').tickets, 2);
+  run(s, kid('dee'), 'claim', { quest: 'haiku', note: 'I wrote a haiku about Rome.' });
+  run(s, rivera, 'decide', { id: run(s, rivera, 'teacher').pending[0].id, ok: false });
+  assert.equal(game('dee').tickets, 2, 'a quest sent back gives none');
+
+  // with the day's runs and tickets together, the day's runs go first
+  run(s, OWNER, 'giveTickets', { ids: [run(s, OWNER, 'teacher').people.find((p) => p.name === 'Bea').id] });
+  assert.deepEqual([game('bea').left, game('bea').day, game('bea').tickets], [4, 3, 1]);
+  for (let i = 0; i < 3; i++) run(s, kid('bea'), 'gameDone', { gold: 1 });
+  assert.deepEqual([game('bea').left, game('bea').tickets], [1, 1]);
+  assert.equal(run(s, kid('bea'), 'gameDone', { gold: 1 }).game.left, 0);
 });
 
 test('setup refuses rungs that do not climb', () => {
