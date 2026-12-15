@@ -281,7 +281,7 @@ export function teacherPage(app) {
     showWho.onchange = showLand.onchange = (e) => busy(e.target, () => save({ display: { show: showWho.value, section: showWho.value === shown.show ? shown.section : '', land: showLand.value } }, 'Saved! Your display follows within a minute.'));
     const display = h('div', { class: 'card' }, h('h2', {}, 'My class display'),
       h('p', {}, 'For the screen on your wall. It shows one section at a time and refreshes itself.'),
-      h('div', { class: 'row' }, h('button', { class: 'btn gold', onclick: () => app.go('display') }, 'Open the display'), h('span', { class: 'muted' }, 'Press F11 for full screen, M to turn movement on or off, T for the next section, L for the next land, Esc to come back.')),
+      h('div', { class: 'row' }, h('button', { class: 'btn gold', onclick: () => app.go('display') }, 'Open the display'), h('span', { class: 'muted' }, 'Press F11 for full screen, M to turn movement on or off, T for the next section, L for the next land, C to hide or show the controls, Esc to come back.')),
       h('div', { class: 'row show-picks' }, h('label', {}, 'Show', showWho), h('label', {}, 'Land', showLand)),
       h('p', { class: 'muted small' }, 'These are your own choices; other teachers have theirs. Move the mouse on the display to stay on one section or take turns. To start a screen straight on the display, add ?view=display to the end of the app link.'),
       cfg.guideLink ? h('p', {}, h('a', { href: cfg.guideLink, target: '_blank', rel: 'noopener' }, 'How to use Ascend the Ladder (slideshow) ↗')) : null,

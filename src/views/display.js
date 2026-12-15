@@ -44,10 +44,21 @@ export function displayPage(app) {
     landPick.replaceChildren(h('option', { value: '', selected: !mode.land }, 'A new land each night'), ...LANDS.map((l) => h('option', { value: l.id, selected: l.id === mode.land }, 'Stay in ' + l.name)));
   };
   const ctl = h('div', { class: 'display-ctl' }, saved ? h('label', {}, 'Show', showPick) : null, h('label', {}, 'Section', secPick), h('label', {}, 'Land', landPick),
+    h('button', { class: 'btn small', title: 'Keep the controls off the screen, even when the mouse moves', onclick: () => tuck(true) }, 'Hide (C)'),
     h('button', { class: 'btn small', onclick: () => leave() }, 'Leave (Esc)'));
   page.append(ctl);
   let hide = 0;
-  const wake = () => { page.classList.add('ctl-on'); clearTimeout(hide); hide = setTimeout(() => { if (!ctl.contains(document.activeElement)) page.classList.remove('ctl-on'); else wake(); }, 5000); };
+  // hidden by hand: the mouse no longer brings the controls up in this browser, until C or a double click
+  const TUCK = 'ascend.display.hideControls';
+  let tucked = false;
+  try { tucked = localStorage.getItem(TUCK) === '1'; } catch (_) { tucked = false; }
+  const tuck = (on) => {
+    tucked = on;
+    try { localStorage.setItem(TUCK, on ? '1' : '0'); } catch (_) { /* a browser that keeps nothing still hides them for now */ }
+    if (on) { clearTimeout(hide); if (ctl.contains(document.activeElement)) document.activeElement.blur(); page.classList.remove('ctl-on'); toast('Controls hidden. Press C or double-click to bring them back.'); } else wake();
+  };
+  page.addEventListener('dblclick', () => { if (tucked) tuck(false); });
+  const wake = () => { if (tucked) return; page.classList.add('ctl-on'); clearTimeout(hide); hide = setTimeout(() => { if (!ctl.contains(document.activeElement)) page.classList.remove('ctl-on'); else wake(); }, 5000); };
   page.addEventListener('mousemove', wake);
   const land = () => { opts.land = mode.land || app.params.land; };
   const settle = () => { if (stay()) section = stay(); else if (!board.sections.some((s) => s.id === section)) section = (sections()[0] || board.sections[0] || { id: '' }).id; };
@@ -137,6 +148,7 @@ export function displayPage(app) {
     if (e.key === 'm' || e.key === 'M') { setMotion(calm()); page.classList.toggle('calm', calm()); show(); } // M turns movement on and off
     if (e.target.tagName === 'SELECT') return;
     const k = e.key.toLowerCase();
+    if (k === 'c') tuck(!tucked); // C hides the controls for good, or brings them back
     if (k === 'l') choose({ land: LANDS[(LANDS.indexOf(landNow(mode.land || app.params.land)) + 1) % LANDS.length].id }); // L stays in the next land, A goes back to a new land each night
     if (k === 'a') choose({ land: '' });
     if (k === 't' && !linked) { const list = sections(); if (list.length) choose({ section: list[(list.findIndex((x) => x.id === section) + 1) % list.length].id }); } // T stays on the next section, R goes back to turns
