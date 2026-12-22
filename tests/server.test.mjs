@@ -55,3 +55,16 @@ test('Classroom import makes a section with first names and last initials', () =
   assert.deepEqual(r.people.map((p) => p.name + ' in ' + p.sectionName).sort(), ['Maya M in Social Studies', 'Maya R in Social Studies', 'Sol I in Social Studies']);
   assert.equal(s.api(OWNER, 'importCourse', { course: 'c1', section: r.section }).skipped, 3, 'importing twice adds nobody twice');
 });
+
+test('a new look is on the wall display\'s next board, and is written out before the next save may start', () => {
+  const s = loadServer();
+  s.api(OWNER, 'addSection', { name: 'Period 1', text: 'Ari, ari@school.test\nBea, bea@school.test' });
+  const hair = () => s.api(OWNER, 'board', { scope: 'mine' }).people.find((p) => p.name === 'Ari').look.hair;
+  assert.equal(hair(), 'short');
+  s.state.log.length = 0;
+  s.api('ari@school.test', 'saveLook', { look: { hair: 'afro' } });
+  assert.deepEqual(s.state.log, ['flush', 'release']);
+  assert.equal(hair(), 'afro', 'not the board kept from before');
+  s.api('bea@school.test', 'saveLook', { look: { hair: 'bun' } });
+  assert.equal(hair(), 'afro');
+});

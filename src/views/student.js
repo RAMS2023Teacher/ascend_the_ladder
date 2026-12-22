@@ -101,22 +101,51 @@ const SLOTS = [['skin', 'Skin'], ['hair', 'Hair'], ['hairColor', 'Hair color'], 
 
 export function lookPage(app) {
   const me = app.me, cfg = app.cfg;
-  const look = Object.assign({}, me.look);
+  // A look saves itself: a few seconds after the last pick, when the page is left, or at once with the button.
+  // Until the server has it, it is kept in `app.draft`, so a redraw or a failed save does not lose it.
+  const call = app.call, look = Object.assign({}, me.look, app.draft);
   const page = h('div', { class: 'cols' });
+  const state = h('p', { class: 'muted save-state', role: 'status' });
+  let timer = 0, saving = false;
+  const dirty = () => JSON.stringify(look) !== JSON.stringify(app.me.look);
+  const save = async () => {
+    clearTimeout(timer);
+    if (saving || app.call !== call || !dirty()) return;
+    saving = true; draw();
+    const sent = JSON.stringify(look);
+    let failed = '';
+    try {
+      const saved = await call('saveLook', { look: JSON.parse(sent) });
+      if (app.call !== call) return; // a teacher left Student view meanwhile
+      app.me = saved;
+      const card = app.board.people.find((p) => p.id === saved.id);
+      if (card) card.look = saved.look; // the Ladder page shows it too
+      if (JSON.stringify(app.draft) === sent) app.draft = null;
+      if (JSON.stringify(look) === sent) Object.assign(look, saved.look);
+    } catch (e) { failed = e.message || String(e); toast('Your look was not saved: ' + failed, true); }
+    saving = false; draw();
+    if (failed) state.textContent = 'Not saved yet. Press the button to try again.';
+    else if (dirty()) { if (page.isConnected) later(); else save(); } // something was picked while this was on its way
+  };
+  const later = () => { clearTimeout(timer); timer = setTimeout(save, 3000); };
+  const onHide = () => { if (document.hidden) save(); };
+  document.addEventListener('visibilitychange', onHide);
+  app.leaving = () => { document.removeEventListener('visibilitychange', onHide); save(); };
   // one true thing about the real object, for the part picked last
   const fact = h('div', { class: 'fact' });
   const tell = (p) => fact.replaceChildren(...(p && p.note ? [h('strong', {}, p.name), p.note] : ['Parts marked ? have a story. Pick one to read it.']));
   tell();
   const draw = () => {
-    const changed = JSON.stringify(look) !== JSON.stringify(app.me.look);
-    page.querySelector('.save').disabled = !changed;
+    const changed = dirty();
+    page.querySelector('.save').disabled = !changed || saving;
+    state.textContent = saving ? 'Saving…' : changed ? 'Not saved yet…' : 'Saved. The class board catches up in about a minute.';
     page.querySelectorAll('.part').forEach((b) => b.classList.toggle('on', look[b.dataset.slot] === b.dataset.id));
   };
   const group = ([slot, label]) => h('div', { class: 'group' }, h('h3', {}, label),
     h('div', { class: 'parts' }, PARTS[slot].map((p) => {
       const locked = (p.rank || 0) > me.rung;
       const b = h('button', { class: 'part' + (p.color ? ' swatch' : '') + (locked ? ' locked' : '') + (p.note ? ' has-note' : ''), 'data-slot': slot, 'data-id': p.id, disabled: locked,
-        title: locked ? 'Reach ' + cfg.ranks[p.rank].name : p.name, onclick: () => { look[slot] = p.id; tell(p); draw(); } });
+        title: locked ? 'Reach ' + cfg.ranks[p.rank].name : p.name, onclick: () => { look[slot] = p.id; app.draft = Object.assign({}, look); tell(p); draw(); later(); } });
       if (p.color) b.append(h('span', { class: 'dot', style: { background: p.color } }));
       else if (p.id !== 'none') {
         // a small picture of this choice on the student's own character, with nothing else in the way
@@ -129,10 +158,11 @@ export function lookPage(app) {
     })));
   page.append(
     h('div', { class: 'card hero sticky' }, turning(() => look), h('h1', {}, me.name), h('p', { class: 'rank-name' }, cfg.ranks[me.rung].name),
-      h('button', { class: 'btn gold big save', onclick: (e) => busy(e.target, async () => { app.me = await app.call('saveLook', { look }); toast('Saved!'); draw(); }) }, 'Save my look'),
+      h('button', { class: 'btn gold big save', onclick: save }, 'Save my look'), state,
       h('p', { class: 'muted' }, 'Climb the ladder to unlock more.'), fact),
     h('div', { class: 'card' }, SLOTS.map(group)));
   draw();
+  if (dirty()) later(); // picked earlier, but the save did not go through
   return page;
 }
 
@@ -149,5 +179,13 @@ export function ladderPage(app) {
   const tabs = h('div', { class: 'chips' }, secs.map((s) => h('button', { class: 'chip' + (s.id === section ? ' on' : ''), onclick: (e) => {
     section = s.id; tabs.querySelectorAll('.chip').forEach((c) => c.classList.toggle('on', c === e.currentTarget)); view.update(only());
   } }, s.name)));
+  // what the page holds may be from when it was opened: ask for today's looks and ranks
+  const call = app.call;
+  call('board').then((next) => {
+    if (app.call !== call) return;
+    const old = JSON.stringify(only());
+    app.board = next;
+    if (host.isConnected && JSON.stringify(only()) !== old) view.update(only());
+  }).catch(() => { /* the ladder already on the page will do */ });
   return h('div', {}, h('div', { class: 'row between' }, tabs, h('span', { class: 'muted' }, 'Tap someone to see their treasures.')), host, side);
 }

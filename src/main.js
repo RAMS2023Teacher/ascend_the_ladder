@@ -22,6 +22,7 @@ const app = {
   page: '', role: '', cfg: null, me: null, board: null, waiting: 0, owner: false, stale: false,
   // Teachers can step into an example student's shoes. Nothing done there is saved.
   preview: null,
+  draft: null, leaving: null, // a look the server does not have yet, and what to do when its page is left
   async startPreview() {
     app.preview = { call: app.call };
     app.call = previewCall(app.board, app.cfg);
@@ -30,6 +31,7 @@ const app = {
   },
   async endPreview() {
     app.call = app.preview.call;
+    app.draft = null;
     app.preview = null;
     app.page = 'teacher';
     await app.reload();
@@ -56,6 +58,9 @@ const app = {
     if (old) old.replaceWith(bar); else document.body.prepend(bar);
   },
   render() {
+    const leaving = app.leaving;
+    app.leaving = null;
+    if (leaving) leaving(); // the Character page saves what was picked
     const pages = { home: homePage, quests: questsPage, quest: adventurePage, game: caravanPage, look: lookPage, ladder: ladderPage, teacher: teacherPage, display: displayPage };
     let page = app.page;
     if (app.role === 'new') { app.bar(); root.replaceChildren(joinPage(app)); return; }
