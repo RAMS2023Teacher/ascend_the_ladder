@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 export const OWNER = 'teacher@school.test';
 
 export function loadServer(distUrl = new URL('../dist/', import.meta.url)) {
-  const state = { sheets: {}, props: {}, cache: new Map(), user: OWNER, created: 0 };
+  const state = { sheets: {}, props: {}, cache: new Map(), user: OWNER, created: 0, log: [] };
   const plain = (v) => { const s = String(v == null ? '' : v); return s.startsWith("'") ? s.slice(1) : s; };
   const sheet = (name) => {
     const rows = () => state.sheets[name];
@@ -22,9 +22,9 @@ export function loadServer(distUrl = new URL('../dist/', import.meta.url)) {
   const ss = { getId: () => 'sheet-1', getSheetByName: (n) => (state.sheets[n] ? sheet(n) : null), insertSheet: (n) => { state.sheets[n] = []; return sheet(n); } };
   const box = vm.createContext({
     console: { error() {}, warn() {}, log() {} },
-    SpreadsheetApp: { getActiveSpreadsheet: () => null, create: () => { state.created++; return ss; }, openById: () => ss },
+    SpreadsheetApp: { getActiveSpreadsheet: () => null, create: () => { state.created++; return ss; }, openById: () => ss, flush: () => { state.log.push('flush'); } },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => state.props[k] || null, setProperty: (k, v) => { state.props[k] = v; } }) },
-    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() { state.log.push('release'); } }) },
     CacheService: { getScriptCache: () => ({ get: (k) => (state.cache.has(k) ? state.cache.get(k) : null), put: (k, v) => state.cache.set(k, v), remove: (k) => state.cache.delete(k) }) },
     Session: { getActiveUser: () => ({ getEmail: () => state.user }), getEffectiveUser: () => ({ getEmail: () => OWNER }) },
     Utilities: { sleep() {} },

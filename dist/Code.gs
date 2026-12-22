@@ -54,8 +54,9 @@ function api(method, argsJson) {
     else {
       const lock = LockService.getScriptLock();
       try { lock.waitLock(20000); } catch (_) { throw new Error(BUSY_); }
-      try { out = run(); } finally { lock.releaseLock(); }
-      cache.put('stamp', String(Date.now()), 21600);
+      // Sheets holds writes back: flush them before the next asker reads, or their save could put an old row back.
+      try { out = run(); SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
+      cache.put('stamp', Date.now() + '-' + Math.random().toString(36).slice(2, 8), 21600);
     }
     const json = JSON.stringify({ ok: true, data: out });
     if (boardKey && json.length < 95000) cache.put(boardKey, json, 20);
