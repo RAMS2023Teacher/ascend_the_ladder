@@ -62,5 +62,6 @@ can see everyone. Classroom's direct import only works for the admin, because th
 - **XP for the lower rungs.** The poster photo shows 100 / 140 / 180 / 250+ for the top four. The
   lower four (1 / 20 / 40 / 70) are a guess. Change them in Teacher → Setup.
 - Teachers cannot yet edit the quest list in the app (it lives in `src/shared/content.js`).
+- The Commander’s Trial facts (`src/game/commander-data.js`) need a read-through by a teacher.
 - More "adventure": a map of the ancient world where each quest is a place visited.
 - Display polish once it is on the real monitor (name size with a full team of 46, portrait mode).

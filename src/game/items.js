@@ -43,6 +43,7 @@ export const ITEM_ART = {
   build3d: ['...rrr...', '...rrr...', '..bbbyyy.', '..bbbyyy.', 'gggooouuu', 'gggooouuu'],
   replica: ['.bybybyb.', 'byyyyyyyb', 'byyyyyyyb', 'bykyyykyb', 'byyyyyyyb', '.yyykyyy.', '..yyyyy..', '...bbb...', '...byb...'],
   tourguide: ['...nnn...', '....n....', '..rrrrr..', '.rryyyrr.', '.ryyfyyr.', '.rryyyrr.', '..rrrrr..', '...yyy...'],
+  commander: ['yyyyyyyyy', 'ybbbybbby', 'ybbbybbby', 'ybbyfybby', 'yyyfffyyy', 'ybbyfybby', '.ybbybby.', '..ybyby..', '...yyy...'],
   // for XP given without a quest
   star: ['....y....', '...yyy...', 'yyyyyyyyy', '.yyyyyyy.', '..yyyyy..', '.yyy.yyy.', '.y.....y.'],
 };
