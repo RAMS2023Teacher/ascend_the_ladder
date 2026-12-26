@@ -20,7 +20,7 @@ export const STRENGTH = 6; // what a fresh squad has
  * . open ground   h hill   ~ water   = bridge   ^ mountain   c your camp
  * `us` and `them` name the two sides; `names` renames a kind of squad for this battle.
  * A squad is [kind, across, down] and may end with its strength. Yours start on the left.
- * `foes` are the enemy squads. `plans` are the ways to line up, `best` marks the one from history, and `extra` is the squad a right answer brings.
+ * `foes` are the enemy squads. `plans` are the ways to line up, `best` marks the one meant to work best, `real` the one from history (Kadesh has none), and `extra` is the squad a right answer brings.
  * `hold` is how many turns to keep the enemy out of the camp; without it, every enemy squad must leave the field.
  * `help` is squads that come on a later turn. `wait` keeps the enemy still until you are this close or strike first.
  * Every question lists the RIGHT ANSWER FIRST; the game shuffles them.
@@ -58,7 +58,7 @@ export const BATTLES = [
     foes: [['archer', 6, 2, 2], ['archer', 6, 3, 2], ['spear', 6, 1, 3], ['spear', 6, 4, 3], ['horse', 8, 2, 2]],
     extra: ['spear', 1, 2],
     plans: [
-      { name: 'Strong sides', say: 'Few squads in the middle, more on the two sides.', best: true, squads: [['spear', 3, 0], ['spear', 3, 1], ['spear', 2, 3], ['spear', 3, 4], ['spear', 3, 5]] },
+      { name: 'Strong sides', say: 'Few squads in the middle, more on the two sides.', best: true, real: true, squads: [['spear', 3, 0], ['spear', 3, 1], ['spear', 2, 3], ['spear', 3, 4], ['spear', 3, 5]] },
       { name: 'Strong middle', say: 'Everyone together in the centre.', squads: [['spear', 2, 1], ['spear', 2, 2], ['spear', 2, 3], ['spear', 2, 4], ['spear', 1, 3]] },
     ],
     truth: 'Athens made its middle thin and its sides strong. The sides won, then closed in on the Persian middle.',
@@ -79,7 +79,7 @@ export const BATTLES = [
     wait: 1,
     extra: ['spear', 2, 2],
     plans: [
-      { name: 'Hide on the hills', say: 'Crossbows wait on both sides of the pass.', best: true, squads: [['archer', 4, 0], ['archer', 3, 1], ['archer', 4, 5], ['archer', 3, 4], ['spear', 2, 3]] },
+      { name: 'Hide on the hills', say: 'Crossbows wait on both sides of the pass.', best: true, real: true, squads: [['archer', 4, 0], ['archer', 3, 1], ['archer', 4, 5], ['archer', 3, 4], ['spear', 2, 3]] },
       { name: 'Block the road', say: 'Stand across the pass and face them.', squads: [['spear', 1, 2], ['archer', 0, 2], ['archer', 0, 3], ['archer', 1, 1], ['archer', 1, 4]] },
     ],
     truth: 'The story says Sun Bin lit fewer cooking fires each night. Wei thought his army was running away, and rushed into the trap.',
@@ -99,7 +99,7 @@ export const BATTLES = [
     foes: [['spear', 6, 1, 5], ['spear', 6, 2, 5], ['spear', 6, 3, 5], ['spear', 7, 2, 5], ['spear', 7, 3, 5], ['horse', 7, 0, 4], ['horse', 7, 4, 4]],
     extra: ['archer', 0, 3],
     plans: [
-      { name: 'The closing ring', say: 'Bend the middle back and keep riders on the sides.', best: true, squads: [['horse', 4, 0], ['spear', 2, 1], ['spear', 1, 2], ['spear', 1, 3], ['spear', 2, 4], ['horse', 4, 4], ['archer', 0, 2]] },
+      { name: 'The closing ring', say: 'Bend the middle back and keep riders on the sides.', best: true, real: true, squads: [['horse', 4, 0], ['spear', 2, 1], ['spear', 1, 2], ['spear', 1, 3], ['spear', 2, 4], ['horse', 4, 4], ['archer', 0, 2]] },
       { name: 'Straight ahead', say: 'One line, marching at the Romans.', squads: [['spear', 3, 0], ['spear', 3, 1], ['spear', 3, 2], ['spear', 3, 3], ['horse', 1, 1], ['horse', 1, 3], ['archer', 1, 2]] },
     ],
     truth: 'Hannibal’s middle stepped back on purpose, and his army closed around the Romans. But Rome later won the war.',

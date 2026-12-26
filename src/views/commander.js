@@ -328,8 +328,8 @@ export function commanderPage(app, quest) {
       fill(h('p', { class: 'cm-goal' }, h('strong', {}, 'Goal: '), b.goal), h('div', { class: 'cm-keys' }, key('spear'), key('horse'), key('archer'), h('span', { class: 'cm-key' }, h('strong', {}, 'Friends'), ' beside your target add +1')));
     },
     won() {
-      const b = battle(), best = b.plans[run.plan].best;
-      fill(label('You did it!', b.name, best ? 'You chose the plan from history' : null), h('h2', { class: 'cv-title' }, 'What really happened'), say(b.truth),
+      const b = battle(), real = b.plans[run.plan].real;
+      fill(label('You did it!', b.name, real ? 'You chose the plan from history' : null), h('h2', { class: 'cv-title' }, 'What really happened'), say(b.truth),
         foot(big(run.stage === BATTLES.length - 1 ? 'One last choice →' : 'Next battle →', onward)));
     },
     lost() {
