@@ -174,7 +174,7 @@ test('the game opens at a rank or when a teacher unlocks it, with a few runs a d
   const s = memory();
   const p1 = period(s, 'Ari, ari@school.test\nBea, bea@school.test, 80');
   let ari = run(s, kid('ari'), 'boot').me;
-  assert.deepEqual(ari.game, { open: false, daily: false, how: 'school', need: 'Explorer', left: 0, day: 0, tickets: 0, best: 0 });
+  assert.deepEqual(ari.game, { open: false, daily: false, how: 'school', need: 'Explorer', left: 0, day: 0, tickets: 0, best: 0, trial: 0 });
   assert.throws(() => run(s, kid('ari'), 'gameDone', { gold: 500 }), /locked/);
   assert.equal(run(s, kid('bea'), 'boot').me.game.open, true, 'an Explorer has it');
   run(s, OWNER, 'savePerson', { id: ari.id, game: true });
@@ -183,6 +183,10 @@ test('the game opens at a rank or when a teacher unlocks it, with a few runs a d
   ari = run(s, kid('ari'), 'gameDone', { gold: 9e9 });
   assert.deepEqual([ari.game.left, ari.game.best, ari.xp], [0, 100000, 0]);
   assert.throws(() => run(s, kid('ari'), 'gameDone', { gold: 1 }), /all your runs/);
+  assert.throws(() => run(s, kid('ari'), 'gameDone', { game: 'commander', gold: 1 }), /all your runs/, 'the games share the runs');
+  run(s, OWNER, 'giveTickets', { ids: [ari.id] });
+  ari = run(s, kid('ari'), 'gameDone', { game: 'commander', gold: 480 });
+  assert.deepEqual([ari.game.left, ari.game.best, ari.game.trial, ari.xp], [0, 100000, 480, 0], 'each game keeps its own best, and neither gives XP');
   assert.equal(handle_(s, kid('ari'), 'boot', {}, new Date(Date.now() + 2 * 86400000).toISOString()).me.game.left, 3, 'a new day brings new runs');
   run(s, OWNER, 'savePerson', { id: ari.id, game: false });
   run(s, OWNER, 'saveSection', { id: p1, game: true });

@@ -342,3 +342,34 @@ label.paper { margin: 0; padding: 3px 4px; cursor: pointer; font-size: 15px; lin
 .cv-end-text { flex: 1; min-width: 260px; } .cv-end-text p { margin: 4px 0 0; font-size: 19px; } .cv-title { font-size: 40px; color: var(--teal); } .cv-end-text .cv-sold { font-size: 15px; }
 
 @media (max-width: 760px) { .cv-goods, .cv-answers, .cv-choices { grid-template-columns: 1fr; } .cv-say { font-size: 21px; } }
+
+/* The Game page: the reward games side by side */
+.game-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; margin-top: 14px; } .game-pick { display: grid; justify-items: center; align-content: start; gap: 8px; text-align: center; } .game-pick p { margin: 0; font-size: 19px; } .game-pic { width: 130px; height: 130px; }
+
+/* The Commander's Trial (src/views/commander.js). Its own classes start with cm-; its cards share the cv- ones above. */
+.cm { animation: cv-arrive .5s ease-out; scroll-margin-top: 64px; } .cm.calm, .cm.calm * { animation: none !important; transition: none !important; }
+.cm-steps { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; font: 18px/1.2 var(--title); } .cm-steps li { padding: 1px 9px; background: #fff; border: 2px solid var(--ink); }
+.cm-steps li.on { background: #ffe27a; } .cm-steps li.done { background: var(--green); color: #fff; } .cm-steps li.done::before { content: '✓ '; }
+/* while there is something to read, the picture is small enough that the card fits on the screen too */
+.cm.talk .cm-stage { width: min(100%, max(460px, calc((100vh - 440px) * 1.9))); }
+/* as wide as the page, but never so tall that the orders under it fall off a Chromebook's screen */
+.cm-stage { position: relative; width: min(100%, max(620px, calc((100vh - 250px) * 1.9))); margin: 10px auto 0; border: 4px solid var(--ink); overflow: hidden; background: linear-gradient(#6fbfcf, #cfeadf 40%); }
+.cm-land { position: relative; margin-top: 22px; min-height: 160px; } .cm-canvas { display: block; } .cm-layer { position: absolute; inset: 0; }
+.cm-tile { position: absolute; padding: 0; border: 0; background: none; } .cm-tile:not(:disabled) { cursor: pointer; }
+.cm-tile.go { background: rgba(47, 111, 184, .42); box-shadow: inset 0 0 0 2px #fff; } .cm-tile.go:hover { background: rgba(47, 111, 184, .7); }
+.cm-tile.on { background: rgba(255, 226, 122, .7); box-shadow: inset 0 0 0 3px var(--ink); } .cm-tile.foe { box-shadow: inset 0 0 0 4px var(--red); background: rgba(194, 59, 46, .25); }
+.cm-tile:focus-visible { outline: 4px solid #fff; outline-offset: -4px; }
+.cm-tile b { position: absolute; right: -2px; top: -2px; padding: 0 .3em; font: max(18px, 2.2em)/1.15 var(--title); color: #fff; background: var(--red); border: 2px solid var(--ink); }
+.cm-squad { position: absolute; width: 0; height: 0; cursor: pointer; transition: left .45s ease-in-out, top .45s ease-in-out; } .cm-body { position: relative; } .cm-squad img { position: absolute; max-width: none; } .cm-squad.them img { transform: scaleX(-1); }
+.cm-squad.on .cm-body { animation: hop .7s ease-in-out infinite; } .cm-squad.spent img { filter: saturate(.35) brightness(.8); }
+.cm-squad.gone { opacity: 0; transition: opacity .8s, left .8s; pointer-events: none; } .cm-squad.us.gone .cm-body { transform: translateX(-4em); transition: transform .8s; } .cm-squad.them.gone .cm-body { transform: translateX(4em); transition: transform .8s; }
+.cm-squad.lunge .cm-body { animation: cm-lunge .35s ease-out; } @keyframes cm-lunge { 50% { transform: translate(var(--lx), var(--ly)); } }
+.cm-squad.struck .cm-body { animation: cm-shake .4s linear .1s; } @keyframes cm-shake { 25% { transform: translateX(-.6em); } 75% { transform: translateX(.6em); } }
+.cm-hp { position: absolute; z-index: 40; left: 0; top: .5em; transform: translateX(-50%); display: flex; gap: 1px; padding: 1px; background: var(--ink); } .cm-hp i { width: max(5px, .62em); height: max(5px, .62em); background: #7d6a58; } .us .cm-hp i.full { background: #7fc4ff; } .them .cm-hp i.full { background: #ff8a78; }
+.cm-pop { position: absolute; z-index: 90; transform: translate(-50%, -4em); font: max(24px, 3.4em)/1 var(--title); color: #fff; text-shadow: 2px 2px 0 var(--ink), -2px 2px 0 var(--ink), 2px -2px 0 var(--ink), -2px -2px 0 var(--ink); pointer-events: none; animation: cm-pop 1.1s ease-out both; } @keyframes cm-pop { from { opacity: 1; margin-top: 0; } 60% { opacity: 1; } to { opacity: 0; margin-top: -2.2em; } }
+.cm-me { position: absolute; z-index: 9; pointer-events: none; }
+.cm-orders { display: flex; align-items: center; gap: 14px; width: min(100%, max(620px, calc((100vh - 250px) * 1.9))); margin: 0 auto; padding: 7px 12px 10px; color: #fff3d6; background: var(--wood); border: 4px solid var(--ink); border-top: 0; } .cm-orders[hidden] { display: none; }
+.cm-turn { font: 24px/1 var(--title); white-space: nowrap; } .cm-line { flex: 1; font-size: 18px; line-height: 1.2; } .cm-orders .btn:disabled { opacity: .5; } .cm-ready { animation: cm-ready 1s ease-in-out infinite; } @keyframes cm-ready { 50% { background: #fff0b0; } }
+.cm-card { margin-top: 12px; } .cm-goal { margin: 0; font-size: 19px; } .cm-keys { display: flex; flex-wrap: wrap; gap: 6px 10px; } .cm-key { padding: 1px 9px; font-size: 15px; background: #fff6d6; border: 2px solid var(--line); }
+.cm-plan.on { background: #ffe27a; outline: 4px solid var(--teal); } .cm-three { grid-template-columns: repeat(3, 1fr); }
+@media (max-width: 760px) { .cm .cm-stage, .cm.talk .cm-stage, .cm-orders { width: 100%; } .cm-orders { flex-wrap: wrap; } .cm-three { grid-template-columns: 1fr; } }

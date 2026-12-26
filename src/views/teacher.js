@@ -128,7 +128,7 @@ export function teacherPage(app) {
       const to = h('select', { 'aria-label': 'Section to move to' }, mine.map((s) => h('option', { value: s.id }, s.name)));
       bulk.replaceChildren(h('strong', {}, picked.size + ' selected'), h('span', {}, 'Move to'), to,
         h('button', { class: 'btn small gold', onclick: (e) => busy(e.target, async () => { const n = picked.size, name = to.selectedOptions[0].textContent, d = await call('movePeople', { ids: [...picked], section: to.value }); picked.clear(); take(d); toast(n + ' moved to ' + name); }) }, 'Move'),
-        h('button', { class: 'btn small', title: 'One ticket is one run of the Caravan game', onclick: (e) => busy(e.target, async () => { const d = await call('giveTickets', { ids: [...picked] }); picked.clear(); take(d); toast(d.gave + (d.gave === 1 ? ' student' : ' students') + ' got a game ticket'); }) }, 'Give a game ticket'),
+        h('button', { class: 'btn small', title: 'One ticket is one run of Caravan or The Commander’s Trial', onclick: (e) => busy(e.target, async () => { const d = await call('giveTickets', { ids: [...picked] }); picked.clear(); take(d); toast(d.gave + (d.gave === 1 ? ' student' : ' students') + ' got a game ticket'); }) }, 'Give a game ticket'),
         h('button', { class: 'btn small', onclick: () => { picked.clear(); draw(); } }, 'Clear'));
     };
     const all = h('input', { type: 'checkbox', 'aria-label': 'Select everyone shown', checked: rows.length > 0 && rows.every((p) => picked.has(p.id)), onchange: (e) => { rows.forEach((p) => (e.target.checked ? picked.add(p.id) : picked.delete(p.id))); draw(); } });
@@ -147,7 +147,7 @@ export function teacherPage(app) {
     const secBar = sec && (sec.mine || app.owner) ? h('div', { class: 'row sec-bar' },
       h('strong', {}, sec.name), everyone ? h('span', { class: 'muted' }, sec.teacher + (sec.team ? ' · ' + sec.team : '')) : null, h('span', { class: 'grow' }),
       h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: sec.game, onchange: (e) => busy(e.target, async () => take(await call('saveSection', { id: sec.id, game: e.target.checked }))) }), ' Game unlocked for this section'),
-      h('button', { class: 'btn small', title: 'One ticket is one run of the Caravan game', onclick: (e) => busy(e.target, async () => { const d = await call('giveTickets', { section: sec.id }); take(d); toast('A game ticket for each of the ' + d.gave + ' in ' + sec.name); }) }, 'Game ticket for all'),
+      h('button', { class: 'btn small', title: 'One ticket is one run of Caravan or The Commander’s Trial', onclick: (e) => busy(e.target, async () => { const d = await call('giveTickets', { section: sec.id }); take(d); toast('A game ticket for each of the ' + d.gave + ' in ' + sec.name); }) }, 'Game ticket for all'),
       h('button', { class: 'btn small', onclick: () => addStudents(sec) }, 'Add students'),
       h('button', { class: 'btn small', onclick: () => editSection(sec) }, 'Section settings')) : null;
     return h('div', { class: 'stack' },
@@ -301,8 +301,8 @@ export function teacherPage(app) {
     };
     const showOwn = () => { own.hidden = when.value !== 'rank'; hint.textContent = HINTS[when.value] + ' On the Students tab you can always give tickets: tick students and press “Give a game ticket”, or “Game ticket for all” on a section.'; };
     when.onchange = showOwn; showOwn();
-    const myGame = h('div', { class: 'card my-game' }, h('h2', {}, 'When my students play Caravan'),
-      h('p', { class: 'muted' }, 'A trading game on the Silk Road, as a reward. It gives no XP.'),
+    const myGame = h('div', { class: 'card my-game' }, h('h2', {}, 'When my students play the games'),
+      h('p', { class: 'muted' }, 'Caravan and The Commander’s Trial, as a reward. They share the runs and give no XP.'),
       h('div', { class: 'row show-picks' }, h('label', {}, 'My students can play', when)), own, hint,
       h('button', { class: 'btn gold', onclick: (e) => busy(e.target, () => save({ game: { when: when.value, rank: Number(myRank.value), runs: Number(myRuns.value) } })) }, 'Save'));
     if (!app.owner) return h('div', { class: 'stack' }, display, myGame);
@@ -338,7 +338,7 @@ export function teacherPage(app) {
     const gameRank = h('select', {}, cfg.ranks.map((r, i) => h('option', { value: i, selected: i === cfg.gameRank }, i ? r.name + ' (' + r.min + ' XP)' : 'Everyone, from the start')));
     const gameRuns = h('input', { type: 'number', value: cfg.gameRuns, min: 1, max: 20, class: 'xp-in' });
     return h('div', { class: 'stack' }, display, myGame, teachers,
-      h('div', { class: 'card' }, h('h2', {}, 'Caravan: the school setting'),
+      h('div', { class: 'card' }, h('h2', {}, 'Games: the school setting'),
         h('p', { class: 'muted' }, 'What every teacher starts with. Each teacher can choose their own rule for their students in the card above.'),
         h('div', { class: 'row show-picks' }, h('label', {}, 'Opens by itself at', gameRank), h('label', {}, 'Runs each day', gameRuns)),
         h('button', { class: 'btn gold', onclick: (e) => busy(e.target, () => save({ gameRank: Number(gameRank.value), gameRuns: Number(gameRuns.value) })) }, 'Save school setting')),

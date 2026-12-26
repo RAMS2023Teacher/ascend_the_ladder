@@ -5,7 +5,9 @@ import { call as local, demoUser, resetDemo, DEMO_TEACHER } from './data/local.j
 import { joinPage, homePage, questsPage, lookPage, ladderPage, feedbackModal } from './views/student.js';
 import { previewCall } from './data/preview.js';
 import { adventurePage } from './views/adventure.js';
+import { gamesPage } from './views/games.js';
 import { caravanPage } from './views/caravan.js';
+import { commanderPage } from './views/commander.js';
 import { teacherPage } from './views/teacher.js';
 import { displayPage } from './views/display.js';
 
@@ -44,10 +46,10 @@ const app = {
   },
   bar() {
     const old = document.querySelector('.topbar');
-    const link = (id, label) => h('button', { class: 'nav' + (app.page === id || (id === 'quests' && app.page === 'quest') ? ' on' : ''), onclick: () => app.go(id) }, label);
+    const link = (id, label) => h('button', { class: 'nav' + (app.page === id || (id === 'quests' && app.page === 'quest') || (id === 'game' && ['caravan', 'commander'].includes(app.page)) ? ' on' : ''), onclick: () => app.go(id) }, label);
     const links = app.role === 'teacher'
       ? [link('teacher', 'Teacher' + (app.waiting ? ' (' + app.waiting + ')' : '')), link('ladder', 'Ladder'), link('display', 'Display'), h('button', { class: 'nav', onclick: () => app.startPreview() }, 'Student view')]
-      : app.role === 'student' ? [link('home', 'My Legend'), link('quests', 'Quests'), link('look', 'Character'), link('ladder', 'Ladder'), link('game', 'Game'), h('button', { class: 'nav', onclick: () => feedbackModal(app) }, 'Feedback'),
+      : app.role === 'student' ? [link('home', 'My Legend'), link('quests', 'Quests'), link('look', 'Character'), link('ladder', 'Ladder'), link('game', 'Games'), h('button', { class: 'nav', onclick: () => feedbackModal(app) }, 'Feedback'),
         app.cfg && app.cfg.studentGuide ? h('a', { class: 'nav', href: app.cfg.studentGuide, target: '_blank', rel: 'noopener' }, 'How to play') : null] : [];
     const bar = h('header', { class: 'topbar' }, h('div', { class: 'brand' }, h('span', { class: 'brand-a' }, 'Ascend the Ladder'), h('span', { class: 'brand-b' }, 'of Ancient Legends')), h('nav', {}, links),
       h('button', { class: 'motion-btn', title: 'Turn movement on or off', onclick: () => { setMotion(calm()); app.render(); } }, calm() ? 'Motion: off' : 'Motion: on'),
@@ -61,11 +63,11 @@ const app = {
     const leaving = app.leaving;
     app.leaving = null;
     if (leaving) leaving(); // the Character page saves what was picked
-    const pages = { home: homePage, quests: questsPage, quest: adventurePage, game: caravanPage, look: lookPage, ladder: ladderPage, teacher: teacherPage, display: displayPage };
+    const pages = { home: homePage, quests: questsPage, quest: adventurePage, game: gamesPage, caravan: caravanPage, commander: commanderPage, look: lookPage, ladder: ladderPage, teacher: teacherPage, display: displayPage };
     let page = app.page;
     if (app.role === 'new') { app.bar(); root.replaceChildren(joinPage(app)); return; }
     if (app.role === 'closed') { app.bar(); root.replaceChildren(h('div', { class: 'card join' }, h('h1', {}, 'Almost there'), h('p', {}, 'Ask your teacher to add you to the ladder.'))); return; }
-    if (!pages[page] || (app.role === 'student' && page === 'teacher') || (app.role === 'teacher' && ['home', 'quests', 'quest', 'game', 'look'].includes(page))) page = app.role === 'teacher' ? 'teacher' : 'home';
+    if (!pages[page] || (app.role === 'student' && page === 'teacher') || (app.role === 'teacher' && ['home', 'quests', 'quest', 'game', 'caravan', 'commander', 'look'].includes(page))) page = app.role === 'teacher' ? 'teacher' : 'home';
     app.page = page;
     document.body.classList.toggle('on-display', page === 'display');
     app.bar();
