@@ -25,13 +25,12 @@ const now = () => new Date().toISOString();
 const run = (store, who, method, args) => handle_(store, who, method, args, now());
 
 test('every quest in the doc is here, with 5, 10 or 20 XP and a treasure', () => {
-  assert.equal(QUESTS.length, 32);
+  assert.equal(QUESTS.length, 31);
   for (const xp of [5, 10, 20]) assert.equal(QUESTS.filter((q) => q.xp === xp && !q.kind).length, 9);
   const digital = QUESTS.filter((q) => q.kind === 'digital');
-  assert.equal(digital.length, 5);
-  const guided = digital.filter((q) => !q.play);
-  for (const q of guided) assert.match(q.link, /^https:\/\//, q.id);
-  for (const q of guided) for (const st of q.steps) assert.ok(st.say.split(/\s+/).length <= 20, q.id + ' has a step that says too much');
+  assert.equal(digital.length, 4);
+  for (const q of digital) assert.match(q.link, /^https:\/\//, q.id);
+  for (const q of digital) for (const st of q.steps) assert.ok(st.say.split(/\s+/).length <= 20, q.id + ' has a step that says too much');
   assert.equal(new Set(QUESTS.map((q) => q.id)).size, QUESTS.length);
   for (const q of QUESTS) { assert.ok(q.item && q.icon && q.do, q.id); assert.ok(q.do.split(/\s+/).length <= 20, q.id + ' says too much'); }
 });
@@ -175,7 +174,7 @@ test('the game opens at a rank or when a teacher unlocks it, with a few runs a d
   const s = memory();
   const p1 = period(s, 'Ari, ari@school.test\nBea, bea@school.test, 80');
   let ari = run(s, kid('ari'), 'boot').me;
-  assert.deepEqual(ari.game, { open: false, daily: false, how: 'school', need: 'Explorer', left: 0, day: 0, tickets: 0, best: 0 });
+  assert.deepEqual(ari.game, { open: false, daily: false, how: 'school', need: 'Explorer', left: 0, day: 0, tickets: 0, best: 0, trial: 0 });
   assert.throws(() => run(s, kid('ari'), 'gameDone', { gold: 500 }), /locked/);
   assert.equal(run(s, kid('bea'), 'boot').me.game.open, true, 'an Explorer has it');
   run(s, OWNER, 'savePerson', { id: ari.id, game: true });
@@ -184,6 +183,10 @@ test('the game opens at a rank or when a teacher unlocks it, with a few runs a d
   ari = run(s, kid('ari'), 'gameDone', { gold: 9e9 });
   assert.deepEqual([ari.game.left, ari.game.best, ari.xp], [0, 100000, 0]);
   assert.throws(() => run(s, kid('ari'), 'gameDone', { gold: 1 }), /all your runs/);
+  assert.throws(() => run(s, kid('ari'), 'gameDone', { game: 'commander', gold: 1 }), /all your runs/, 'the games share the runs');
+  run(s, OWNER, 'giveTickets', { ids: [ari.id] });
+  ari = run(s, kid('ari'), 'gameDone', { game: 'commander', gold: 480 });
+  assert.deepEqual([ari.game.left, ari.game.best, ari.game.trial, ari.xp], [0, 100000, 480, 0], 'each game keeps its own best, and neither gives XP');
   assert.equal(handle_(s, kid('ari'), 'boot', {}, new Date(Date.now() + 2 * 86400000).toISOString()).me.game.left, 3, 'a new day brings new runs');
   run(s, OWNER, 'savePerson', { id: ari.id, game: false });
   run(s, OWNER, 'saveSection', { id: p1, game: true });

@@ -82,8 +82,6 @@ export const QUESTS = [
     { say: 'Put each screenshot on its own slide and add one fact.' },
     { say: 'Which of the three would you most like to visit, and why?', ask: 'My favourite' },
   ] },
-  // `play` marks a quest that is a game in the app (src/views/commander.js), so it has no link and no steps
-  { id: 'commander', kind: 'digital', play: true, xp: 10, name: 'The Commander’s Trial', do: 'Lead four armies from ancient history. Then decide what a wise ruler does next.', item: 'Commander’s Shield', icon: '🛡️' },
 ];
 
 // Quests taken off the board for now (Tinkercad was not working in class). They cannot be sent in, but a treasure

@@ -343,6 +343,9 @@ label.paper { margin: 0; padding: 3px 4px; cursor: pointer; font-size: 15px; lin
 
 @media (max-width: 760px) { .cv-goods, .cv-answers, .cv-choices { grid-template-columns: 1fr; } .cv-say { font-size: 21px; } }
 
+/* The Game page: the reward games side by side */
+.game-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 18px; margin-top: 14px; } .game-pick { display: grid; justify-items: center; align-content: start; gap: 8px; text-align: center; } .game-pick p { margin: 0; font-size: 19px; } .game-pic { width: 130px; height: 130px; }
+
 /* The Commander's Trial (src/views/commander.js). Its own classes start with cm-; its cards share the cv- ones above. */
 .cm { animation: cv-arrive .5s ease-out; scroll-margin-top: 64px; } .cm.calm, .cm.calm * { animation: none !important; transition: none !important; }
 .cm-steps { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: 0; padding: 0; font: 18px/1.2 var(--title); } .cm-steps li { padding: 1px 9px; background: #fff; border: 2px solid var(--ink); }

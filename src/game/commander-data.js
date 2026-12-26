@@ -111,6 +111,16 @@ export const BATTLES = [
   },
 ];
 
+/** Points at the end of a run: a battle won (less for each try it took), a question right the first time, and each squad still standing. */
+export const POINTS = { win: 100, retry: 25, right: 25, squad: 5 };
+/** The title at the end, by points. The first one whose `min` is reached, from the top. */
+export const TITLES = [
+  { min: 560, name: 'Master Strategist' },
+  { min: 440, name: 'General' },
+  { min: 260, name: 'Captain' },
+  { min: 0, name: 'Recruit' },
+];
+
 /** The last page: a choice with no wrong answer, and then what King Ashoka did. */
 export const PEACE = {
   name: 'Ashoka’s choice', when: 'About 261 BCE', place: 'India',

@@ -7,6 +7,7 @@ import { h, toast, calm } from '../ui.js';
 import { Vox, render, noise } from '../game/voxel.js';
 import { tint } from '../game/models.js';
 import { traveller, tent } from './quests.js';
+import { gameOf, lockedSay, runsSay } from './games.js';
 import { START, GOODS, CITIES, EVENTS, TITLES } from '../game/caravan-data.js';
 
 const LAST = CITIES.length - 1;
@@ -256,7 +257,7 @@ function stage(app) {
 let sending = null; // the one `gameDone` call that is on its way, so a redrawn page can wait for it too
 
 export function caravanPage(app) {
-  const game = () => Object.assign({ open: true, daily: true, how: 'school', need: '', left: 3, day: 3, tickets: 0, best: 0 }, app.me.game || {});
+  const game = () => gameOf(app);
   const key = 'ascend.caravan.' + app.me.id;
   let run = null;
   try { const s = JSON.parse(sessionStorage.getItem(key)); if (s && s.v === 1 && CITIES[s.city]) run = s; } catch (_) { run = null; }
@@ -287,7 +288,7 @@ export function caravanPage(app) {
   /** Change the run, remember it, and draw it. `moving` lets the camel walk to its new place. */
   const step = (work, moving) => { work(); keep(); draw(moving); };
   const begin = () => step(() => { run = fresh(); }, false);
-  const leave = () => { run = null; keep(); app.go('home'); };
+  const leave = () => { run = null; keep(); app.go('game'); };
 
   const cards = {
     arrive() {
@@ -355,7 +356,7 @@ export function caravanPage(app) {
             h('h2', { class: 'cv-title' }, titleFor(run.gold)),
             h('p', {}, 'You got ' + run.right + ' of ' + CITIES.length + ' questions right. Your best is ' + best + ' gold.'),
             run.sold.length ? h('p', { class: 'muted cv-sold' }, 'Sold in Antioch: ' + run.sold.map(([name, n, each]) => n + ' ' + name + ' for ' + n * each).join(', ') + '.') : h('p', { class: 'muted cv-sold' }, 'You had no goods left to sell in Antioch.'))),
-        h('div', { class: 'row' }, h('button', { class: 'btn big', onclick: leave }, 'Back to my legend'), h('span', { class: 'grow' }),
+        h('div', { class: 'row' }, h('button', { class: 'btn big', onclick: leave }, 'Back to the games'), h('span', { class: 'grow' }),
           sending ? h('span', { class: 'muted' }, 'Saving your score…') : left > 0 ? big('Play again →', begin) : h('span', { class: 'muted' }, 'That was your last run for now.')));
     },
   };
@@ -378,17 +379,17 @@ export function caravanPage(app) {
     const g = game();
     if (!g.open && !run) {
       status.replaceChildren(); scene.show({ city: 0 }, false);
-      return fill(h('h1', {}, 'Caravan'), say(g.need ? 'Reach the rank of ' + g.need + ' to unlock Caravan, or ask your teacher.' : g.how === 'quest' ? 'You need a ticket to play. You get one each time your teacher approves a quest.' : 'You need a ticket to play. Your teacher gives them out.'),
-        h('div', { class: 'row' }, h('button', { class: 'btn big', onclick: () => app.go('home') }, 'Back to my legend')));
+      return fill(h('h1', {}, 'Caravan'), say(lockedSay(g)),
+        h('div', { class: 'row' }, h('button', { class: 'btn big', onclick: () => app.go('game') }, 'Back to the games')));
     }
     drawStatus();
     if (!run) {
       scene.show({ city: 0 }, false);
       if (g.left <= 0) return fill(h('h1', {}, 'Caravan'), say('You have played all your runs for today. Come back tomorrow!'),
         h('p', { class: 'cv-best' }, 'Your best: ', h('strong', {}, g.best + ' gold'), ' · ', titleFor(g.best)),
-        h('div', { class: 'row' }, h('button', { class: 'btn big', onclick: () => app.go('home') }, 'Back to my legend')));
+        h('div', { class: 'row' }, h('button', { class: 'btn big', onclick: () => app.go('game') }, 'Back to the games')));
       return fill(h('h1', {}, 'Caravan'), say('Lead your camels west along the Silk Road. Buy goods where they are cheap and sell them where they are dear.'),
-        h('div', { class: 'row' }, h('span', { class: 'chip cv-chip' }, (g.daily ? plural(g.day, 'run', 'runs') + ' left today' + (g.tickets ? ' + ' + plural(g.tickets, 'ticket', 'tickets') : '') : plural(g.tickets, 'ticket', 'tickets'))), g.best ? h('span', { class: 'chip cv-chip' }, 'Best: ' + g.best + ' gold') : null,
+        h('div', { class: 'row' }, h('span', { class: 'chip cv-chip' }, runsSay(g)), g.best ? h('span', { class: 'chip cv-chip' }, 'Best: ' + g.best + ' gold') : null,
           h('span', { class: 'grow' }), big('Set off →', begin)));
     }
     scene.show({ city: run.city, road: run.phase === 'road', over: run.phase === 'end' }, moving);

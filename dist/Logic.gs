@@ -12,7 +12,7 @@ const TABLES = {
   Settings: ['id', 'value'],
   Feedback: ['id', 'person', 'kind', 'text', 'created_at'],
   Sections: ['id', 'name', 'teacher', 'game', 'created_at'],
-  Games: ['id', 'person', 'gold', 'created_at', 'ticket'],
+  Games: ['id', 'person', 'gold', 'created_at', 'ticket', 'game'],
 };
 
 // Who is who. The teacher who deployed the app is the admin (`who.owner`): the admin adds teachers and puts each on a
@@ -122,7 +122,7 @@ function display_(d) {
 }
 
 /**
- * When a teacher's own students may play Caravan. `when` is 'school' (the admin's rank and runs), 'rank' (this
+ * When a teacher's own students may play the games. `when` is 'school' (the admin's rank and runs), 'rank' (this
  * teacher's own rank and runs a day), 'quest' (a ticket each time a quest is approved) or 'ticket' (only tickets
  * the teacher hands out). A ticket is one run, and a teacher may hand them out under any of the four.
  */
@@ -197,7 +197,8 @@ function board_(store, cfg, w, pick) {
 }
 
 /**
- * Whether the Caravan game is open to a student, how many runs they have now, and their best.
+ * Whether the games are open to a student, how many runs they have now, and their best in each.
+ * The two games, Caravan and The Commander's Trial, share the runs: a finished run of either uses one.
  * Runs come from the day's allowance (when their rank or a teacher's tick opens the game) and from tickets.
  */
 function game_(store, cfg, p, rung, w, now) {
@@ -209,6 +210,7 @@ function game_(store, cfg, p, rung, w, now) {
   const daily = (byRank && rung >= rank) || p.game === '1' || sec.game;
   const tickets = Math.max(0, Math.round(Number(p.tickets)) || 0);
   const day = daily ? Math.max(0, perDay - runs.filter((g) => g.ticket !== '1' && String(g.created_at).slice(0, 10) === today).length) : 0;
+  const best = (game) => runs.reduce((m, g) => ((g.game || '') === game ? Math.max(m, Number(g.gold) || 0) : m), 0);
   return {
     open: daily || tickets > 0,
     daily: !!daily,
@@ -217,7 +219,8 @@ function game_(store, cfg, p, rung, w, now) {
     left: day + tickets,
     day,
     tickets,
-    best: runs.reduce((m, g) => Math.max(m, Number(g.gold) || 0), 0),
+    best: best(''), // Caravan, in gold
+    trial: best('commander'), // The Commander's Trial, in points
   };
 }
 
@@ -387,14 +390,14 @@ function handle_(store, who, method, args, now) {
       return { ok: true };
     }
     case 'gameDone': {
-      // a finished run of the Caravan game. It gives no XP: the ladder is for classwork.
+      // a finished run of a game: `gold` is its score, `game` is 'commander' or nothing for Caravan. It gives no XP: the ladder is for classwork.
       need_(me && !teacher, 'Join first.');
       const g = mine().game;
       need_(g.open, 'The game is still locked.');
       need_(g.left > 0, g.daily ? 'You have played all your runs for today.' : 'You need a ticket to play.');
       // the day's runs are used first; after that a run costs a ticket
       if (!g.day) store.update('People', me.id, { tickets: String(g.tickets - 1) });
-      store.insert('Games', { id: id_(), person: me.id, gold: String(Math.max(0, Math.min(100000, Math.round(Number(a.gold)) || 0))), created_at: now, ticket: g.day ? '' : '1' });
+      store.insert('Games', { id: id_(), person: me.id, gold: String(Math.max(0, Math.min(100000, Math.round(Number(a.gold)) || 0))), created_at: now, ticket: g.day ? '' : '1', game: a.game === 'commander' ? 'commander' : '' });
       return mine();
     }
 

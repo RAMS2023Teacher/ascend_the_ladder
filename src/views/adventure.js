@@ -8,7 +8,6 @@ import { buildPalm, tint } from '../game/models.js';
 import { itemPic } from '../game/items.js';
 import { ROADS, roadOf, traveller, pyramid, house, tent, column, portal } from './quests.js';
 import { WONDERS, wonderPic } from '../game/wonders.js';
-import { commanderPage } from './commander.js';
 
 const TW = 100, TD = 25, TPITCH = 34;
 const words = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
@@ -91,7 +90,6 @@ function buildTrail(k, n) {
 export function adventurePage(app) {
   const q = QUESTS.find((x) => x.id === app.quest);
   if (!q) { queueMicrotask(() => app.go('quests')); return h('div', {}); }
-  if (q.play) return commanderPage(app, q);
   const k = roadOf(q), road = ROADS[k];
   const waiting = app.me.claims.some((c) => c.quest === q.id && c.status === 'pending');
   // every quest is walked the same way: set off, do each part, then tell the teacher

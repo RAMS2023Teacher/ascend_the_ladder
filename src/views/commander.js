@@ -1,18 +1,18 @@
-// The Commander's Trial: a quest that is a game. The student leads four armies from ancient history, one battle
+// The Commander's Trial: a reward game like Caravan. The student leads four armies from ancient history, one battle
 // at a time (what is happening, a question, a plan, the battle, what really happened), then makes Ashoka's choice
-// about peace, and tells the teacher which plan worked. It is sent in like any quest, so the teacher gives the XP.
+// about peace. It gives points, never XP, and tells the server once, when a run ends, with `gameDone`.
 // The words and numbers are in ../game/commander-data.js and the rules of a battle in ../game/commander-rules.js.
-import { h, toast, busy, calm } from '../ui.js';
+import { h, toast, calm } from '../ui.js';
 import { Vox, render, noise } from '../game/voxel.js';
 import { characterSprite, buildPalm, tint } from '../game/models.js';
 import { buildBoat } from '../game/props.js';
 import { itemPic } from '../game/items.js';
 import { tent } from './quests.js';
-import { BATTLES, KINDS, PEACE } from '../game/commander-data.js';
+import { gameOf, lockedSay, runsSay } from './games.js';
+import { BATTLES, KINDS, PEACE, POINTS, TITLES } from '../game/commander-data.js';
 import { COLS, ROWS, muster, reach, hit, targets, move, strike, foesTurn, act, nextTurn, at, land, side, nameOf } from '../game/commander-rules.js';
 
 const shuffled = (n) => { const a = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const words = (t) => String(t || '').trim().split(/\s+/).filter(Boolean).length;
 const wait = (ms) => new Promise((done) => setTimeout(done, ms));
 
 // ---------------------------------------------------------------------------------------------
@@ -177,22 +177,22 @@ function fieldOf(app, tap) {
 // ---------------------------------------------------------------------------------------------
 // The page.
 
-const fresh = () => ({ v: 1, stage: 0, phase: 'brief', plan: 0, q: null, extra: false, tries: [0, 0, 0, 0], won: [false, false, false, false], right: 0, asked: [], choice: '', note: '' });
+const fresh = () => ({ v: 1, stage: 0, phase: 'brief', plan: 0, q: null, extra: false, tries: [0, 0, 0, 0], won: [false, false, false, false], right: 0, asked: [], choice: '', points: 0, sent: false, done: null });
+const titleFor = (points) => TITLES.find((t) => points >= t.min).name;
+let sending = null; // the one `gameDone` call that is on its way, so a redrawn page can wait for it too
 
-export function commanderPage(app, quest) {
-  const key = 'ascend.trip.' + app.me.id + '.' + quest.id;
-  const pending = () => app.me.claims.some((c) => c.quest === quest.id && c.status === 'pending');
-  let run = null;
+export function commanderPage(app) {
+  const key = 'ascend.trial.' + app.me.id;
+  let run = null; // kept on this Chromebook, so a run can be finished another day
   try { const s = JSON.parse(localStorage.getItem(key)); if (s && s.v === 1 && s.stage <= BATTLES.length + 1) run = s; } catch (_) { run = null; }
-  if (!run) run = Object.assign(fresh(), pending() ? { stage: BATTLES.length + 1 } : {});
-  if (run.phase === 'fight') run.phase = 'plan'; // a battle that was left starts again from its plan
-  const keep = () => { try { localStorage.setItem(key, JSON.stringify(run)); } catch (_) { /* a blocked store only loses the bookmark */ } };
+  if (run && run.phase === 'fight') run.phase = 'plan'; // a battle that was left starts again from its plan
+  const keep = () => { try { if (run) localStorage.setItem(key, JSON.stringify(run)); else localStorage.removeItem(key); } catch (_) { /* a blocked store only loses the bookmark */ } };
 
   let fight = null, chosen = null, undo = null, busyNow = false, line = '';
   const field = fieldOf(app, (x, y) => tap(x, y));
   const steps = h('ol', { class: 'cm-steps' }), orders = h('div', { class: 'cm-orders' }), card = h('div', { class: 'card cv-card cm-card' });
   const page = h('div', { class: 'cm' + (calm() ? ' calm' : '') },
-    h('div', { class: 'row trip-head' }, h('button', { class: 'btn', onclick: () => app.go('quests') }, '← Quest map'), itemPic(quest.id, 'trip-icon'), h('h1', {}, quest.name), h('span', { class: 'grow' }), steps),
+    h('div', { class: 'row trip-head' }, h('button', { class: 'btn', onclick: () => app.go('game') }, '← Games'), itemPic('commander', 'trip-icon'), h('h1', {}, 'The Commander’s Trial'), h('span', { class: 'grow' }), steps),
     field.el, orders, card);
 
   const battle = () => BATTLES[run.stage];
@@ -226,7 +226,7 @@ export function commanderPage(app, quest) {
       h('button', { class: 'btn gold' + (left ? '' : ' cm-ready'), disabled: busyNow || !!fight.over, onclick: endTurn }, 'End turn →'));
   };
   function tap(x, y) {
-    if (!fight || busyNow || fight.over || run.phase !== 'fight') return;
+    if (!run || !fight || busyNow || fight.over || run.phase !== 'fight') return;
     const who = at(fight, x, y);
     line = '';
     if (who && who.us) {
@@ -288,7 +288,7 @@ export function commanderPage(app, quest) {
     if (mine !== fight || !page.isConnected) return;
     busyNow = false; line = '';
     go(() => {
-      if (mine.over === 'won') { run.won[run.stage] = true; run.phase = 'won'; } else { run.tries[run.stage]++; run.phase = 'lost'; }
+      if (mine.over === 'won') { run.won[run.stage] = true; run.points += POINTS.win - POINTS.retry * Math.min(3, run.tries[run.stage]) + POINTS.squad * side(mine, true).length; run.phase = 'won'; } else { run.tries[run.stage]++; run.phase = 'lost'; }
     });
   }
 
@@ -311,7 +311,7 @@ export function commanderPage(app, quest) {
       fill(label('Question', b.name, done ? null : 'A right answer brings one more squad'), h('p', { class: 'cv-q' }, q.q),
         h('div', { class: 'cv-answers' }, run.q.order.map((a, k) => h('button', {
           class: 'btn cv-answer' + (done && a === 0 ? ' right' : done && k === run.q.picked ? ' wrong' : ''), disabled: done && a !== 0 && k !== run.q.picked,
-          onclick: done ? null : () => go(() => { run.q.picked = k; if (a === 0) { run.extra = true; if (!run.tries[run.stage]) run.right++; } }),
+          onclick: done ? null : () => go(() => { run.q.picked = k; if (a === 0) { run.extra = true; if (!run.tries[run.stage]) { run.right++; run.points += POINTS.right; } } }),
         }, q.a[a]))),
         done ? h('div', { class: 'cv-why ' + (ok ? 'good' : 'bad') }, h('strong', {}, ok ? 'Right! One more squad joins you. ' : 'Not quite. '), q.why) : null,
         done ? foot(big('Make a plan →', () => go(() => { run.phase = 'plan'; }))) : null);
@@ -344,33 +344,48 @@ export function commanderPage(app, quest) {
         h('p', { class: 'cv-q' }, PEACE.ask),
         h('div', { class: 'cv-choices cm-three' }, PEACE.pick.map((p) => h('button', { class: 'btn big cv-choice cm-plan' + (picked === p ? ' on' : ''), 'aria-pressed': String(picked === p), onclick: () => go(() => { run.choice = p; }) }, p))),
         picked ? h('div', { class: 'cv-why good' }, h('strong', {}, 'What Ashoka did: '), PEACE.truth) : null,
-        picked ? foot(big('Tell your teacher →', () => go(() => { run.stage++; }))) : null);
+        picked ? foot(big('Finish the trial →', () => go(() => { run.stage++; }))) : null);
     },
-    report() {
-      const again = () => go(() => { run = fresh(); });
-      if (pending()) return fill(label('Quest sent', null), say('Your teacher is checking it.'), foot(h('button', { class: 'btn big', onclick: again }, 'Play again for fun'), big('Back to the quest map', () => app.go('quests'))));
-      const won = run.won.filter(Boolean).length;
-      const text = h('textarea', { rows: 2, maxLength: 300, value: run.note, placeholder: 'Example: At Marathon I hit one squad from two sides, so each hit was stronger.', oninput: (e) => { run.note = e.target.value; keep(); } });
-      fill(label('Treasure', '+' + quest.xp + ' XP and the ' + quest.item, 'Battles won: ' + won + ' of ' + BATTLES.length), say('You finished the trial! Tell your teacher how you did it.'),
-        h('label', {}, 'Which plan worked best for you, and why? Write a full sentence.', text),
-        h('div', { class: 'row' }, h('button', { class: 'btn', onclick: again }, 'Start over'), h('span', { class: 'grow' }), big('Send to my teacher', (e) => {
-          if (words(run.note) < 4) { toast('Write a full sentence telling your teacher what you did.', true); text.focus(); return; }
-          busy(e.target, async () => {
-            const facts = ['Battles won: ' + won + ' of ' + BATTLES.length, 'Questions right: ' + run.right + ' of ' + BATTLES.length, 'As ruler I would: ' + run.choice];
-            app.me = await app.call('claim', { quest: quest.id, note: [run.note.replace(/\|/g, '/').trim(), ...facts].join(' | '), link: '' });
-            try { localStorage.removeItem(key); } catch (_) { /* nothing to clear */ }
-            toast('Sent to your teacher!'); app.render();
-          });
-        })));
+    end() {
+      const g = gameOf(app), left = run.done ? run.done.left : g.left, best = Math.max(run.done ? run.done.best : g.trial, run.points);
+      fill(label('The trial is over', 'Battles won: ' + run.won.filter(Boolean).length + ' of ' + BATTLES.length),
+        h('div', { class: 'cv-end' }, h('div', { class: 'cv-total' }, h('strong', {}, String(run.points)), h('span', {}, 'points')),
+          h('div', { class: 'cv-end-text' }, h('h2', { class: 'cv-title' }, titleFor(run.points)), h('p', {}, 'You got ' + run.right + ' of ' + BATTLES.length + ' questions right the first time. Your best is ' + best + ' points.'))),
+        h('div', { class: 'row' }, h('button', { class: 'btn big', onclick: () => { run = null; keep(); app.go('game'); } }, 'Back to the games'), h('span', { class: 'grow' }),
+          sending ? h('span', { class: 'muted' }, 'Saving your score…') : left > 0 ? big('Play again →', () => go(() => { run = fresh(); })) : h('span', { class: 'muted' }, 'That was your last run for now.')));
     },
+  };
+
+  /** Tell the server how the run went: once, whatever happens to the page meanwhile. */
+  const send = () => {
+    if (run.sent) return;
+    run.sent = true; keep();
+    const mine = run;
+    sending = (async () => {
+      try {
+        const me = await app.call('gameDone', { game: 'commander', gold: mine.points });
+        if (me && me.id) { app.me = me; if (me.game) mine.done = { left: me.game.left, best: me.game.trial }; }
+      } catch (e) { toast((e && e.message) || String(e), true); }
+      sending = null;
+    })();
+    sending.then(() => { if (page.isConnected && run === mine) { keep(); draw(); } });
+  };
+  /** The page before a run: what the game is, or why it cannot be played now. */
+  const intro = () => {
+    const g = gameOf(app), back = h('button', { class: 'btn big', onclick: () => app.go('game') }, 'Back to the games');
+    if (!g.open) return fill(say(lockedSay(g)), h('div', { class: 'row' }, back));
+    if (g.left <= 0) return fill(say('You have played all your runs for today. Come back tomorrow!'), g.trial ? h('p', { class: 'cv-best' }, 'Your best: ', h('strong', {}, g.trial + ' points'), ' · ', titleFor(g.trial)) : null, h('div', { class: 'row' }, back));
+    fill(say('Lead four armies from ancient history. Then decide what a wise ruler does next.'),
+      h('div', { class: 'row' }, h('span', { class: 'chip cv-chip' }, runsSay(g)), g.trial ? h('span', { class: 'chip cv-chip' }, 'Best: ' + g.trial + ' points') : null, h('span', { class: 'grow' }), big('Begin →', () => go(() => { run = fresh(); }))));
   };
 
   function draw() {
     const names = BATTLES.map((b) => b.name).concat(['Peace']);
-    steps.replaceChildren(...names.map((n, i) => h('li', { class: i < run.stage ? 'done' : i === run.stage ? 'on' : '' }, n)));
-    page.classList.toggle('talk', run.phase !== 'fight' || run.stage >= BATTLES.length); field.fit(); // a smaller picture while there is something to read
-    orders.replaceChildren(); orders.hidden = run.phase !== 'fight' || run.stage >= BATTLES.length;
-    if (run.stage >= BATTLES.length) { fight = null; field.open(null); return cards[run.stage === BATTLES.length ? 'peace' : 'report'](); }
+    steps.replaceChildren(...names.map((n, i) => h('li', { class: !run ? '' : i < run.stage ? 'done' : i === run.stage ? 'on' : '' }, n)));
+    page.classList.toggle('talk', !run || run.phase !== 'fight'); field.fit(); // a smaller picture while there is something to read
+    orders.replaceChildren(); orders.hidden = !run || run.phase !== 'fight';
+    if (!run) { fight = null; field.open(BATTLES[0]); field.show(muster(BATTLES[0], 0, false).squads); return intro(); }
+    if (run.stage >= BATTLES.length) { fight = null; field.open(null); if (run.stage === BATTLES.length) return cards.peace(); send(); return cards.end(); }
     field.open(battle());
     if (run.phase === 'fight') { cards.fight(); return drawFight(); }
     // before a battle the field shows how the two armies would line up
